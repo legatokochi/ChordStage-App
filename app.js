@@ -239,32 +239,80 @@
       .then(reg=>reg.update().catch(()=>{}))
       .catch(error=>console.warn('Offline update check failed:',error));
   }
-  async function main(){try{
-    registerUpdates();
-    db=await openDB();
-    try{await prepareSetlistsStore();}
-    catch(error){console.warn('Setlists storage unavailable:',error);}
-
-    if(window.ChordStageSetlists)window.ChordStageSetlists.init({
-      read,write,uid,toast,
-      getSongs:()=>songs,
-      openSong:(id)=>{selectSong(id);$('sidebar').classList.remove('open');},
-      refresh:refreshSetlists
-    });
-    if(window.ChordStageSetlists){
-      try{await window.ChordStageSetlists.load();}
-      catch(error){console.warn('Setlists storage unavailable; song features remain accessible:',error);toast('Setlists storage unavailable. Song library still works.');}
+  // Initialise the UI before waiting on any local storage operation.
+  // Browser tabs with an older IndexedDB connection must never freeze all buttons.
+  async function main(){
+    try{registerUpdates();}catch(e){console.warn('Update registration failed:',e);}
+    try{
+      if(window.ChordStageSetlists)window.ChordStageSetlists.init({
+        read,write,uid,toast,getSongs:()=>songs,
+        openSong:(id)=>{selectSong(id);$('sidebar').classList.remove('open');},
+        refresh:refreshSetlists
+      });
+      if(window.ChordStageLyrics)window.ChordStageLyrics.init({
+        uid,saveSong,toast,
+        deleteSong:async id=>{
+          await write('songs',id,true);await write('audio',id,true);
+          songs=songs.filter(s=>s.id!==id);
+          if(selected?.id===id){
+            selected=null;const next=songs.find(s=>isLyrics(s));
+            if(next)selectSong(next.id);
+            else{localStorage.removeItem('cs-selected');renderSong();renderLibrary();}
+          }else renderLibrary();
+        }
+      });
+      if(window.ChordStageComposer)window.ChordStageComposer.init({
+        uid,saveSong,toast,
+        openTextEditor:()=>{
+          if(confirm('Editing as text removes the structured bar editor for this arrangement. Continue?'))openEditor(false);
+          else openComposerFor(selected);
+        },
+        onSaved:async song=>{
+          offset=0;localStorage.setItem('cs-selected',song.id);renderSong();await loadAudio();
+        }
+      });
+      connectEvents();
+      $('appLoadStatus').textContent='Loading saved songs…';
+    }catch(e){
+      console.error('ChordStage controls failed to initialize',e);
+      $('appLoadStatus').textContent='App controls error — use Recover backup';
+      return;
     }
-    if(window.ChordStageLyrics)window.ChordStageLyrics.init({
-      uid,saveSong,toast,
-      deleteSong:async id=>{
-        await write('songs',id,true);await write('audio',id,true);
-        songs=songs.filter(s=>s.id!==id);
-        if(selected?.id===id){selected=null;const next=songs.find(s=>isLyrics(s));if(next)selectSong(next.id);else{localStorage.removeItem('cs-selected');renderSong();renderLibrary();}}
-        else renderLibrary();
-      }
-    });
-    if(window.ChordStageComposer)window.ChordStageComposer.init({uid,saveSong,toast,openTextEditor:()=>{if(confirm('Editing as text removes the structured bar editor for this arrangement. Continue?'))openEditor(false);else openComposerFor(selected);},onSaved:async(song)=>{offset=0;localStorage.setItem('cs-selected',song.id);renderSong();await loadAudio();}});connectEvents();songs=await read('songs');if(!songs.length && !(window.ChordStageSetlists?.all().length))await seedLibrary();const remembered=localStorage.getItem('cs-selected');libraryType=localStorage.getItem('cs-library-type')==='lyrics'?'lyrics':'chords';selected=songs.find(s=>s.id===remembered)||songs.find(s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s))||songs[0]||null;if(selected)libraryType=isLyrics(selected)?'lyrics':'chords';$('fontLabel').textContent=fontSize;$('chartPaper').style.setProperty('--chart-font',fontSize+'px');$('bpmMode').checked=localStorage.getItem('cs-bpmMode')==='1';$('scrollSpeed').value=localStorage.getItem('cs-scrollSpeed')||30;updateScrollSetting();updateNetwork();renderLibrary();renderSong();setTab('chart');await loadAudio();    }catch(e){console.error(e);document.body.textContent='ChordStage could not open its local database. Check browser storage settings and reload. '+e.message;}}
+    try{
+      db=await openDB();
+      songs=await read('songs');
+      if(!Array.isArray(songs))songs=[];
+      // Store the user's songs first, before ever touching Setlists storage.
+      const remembered=localStorage.getItem('cs-selected');
+      libraryType=localStorage.getItem('cs-library-type')==='lyrics'?'lyrics':'chords';
+      selected=songs.find(s=>s.id===remembered)
+        ||songs.find(s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s))
+        ||songs[0]||null;
+      if(selected)libraryType=isLyrics(selected)?'lyrics':'chords';
+      if(!songs.length){await seedLibrary();selected=songs[0]||null;}
+      $('fontLabel').textContent=fontSize;
+      $('chartPaper').style.setProperty('--chart-font',fontSize+'px');
+      $('bpmMode').checked=localStorage.getItem('cs-bpmMode')==='1';
+      $('scrollSpeed').value=localStorage.getItem('cs-scrollSpeed')||30;
+      updateScrollSetting();updateNetwork();renderLibrary();renderSong();setTab('chart');
+      $('appLoadStatus').textContent=songs.length+' saved '+(songs.length===1?'song':'songs')+' loaded';
+      await loadAudio();
+    }catch(e){
+      console.error('ChordStage could not read saved songs',e);
+      $('appLoadStatus').textContent='Song storage error — use Recover backup';
+      toast('Could not read saved songs. Do not clear site data. Use Recover backup.');
+      return;
+    }
+    // Setlists are optional; errors here cannot prevent chord/lyrics access.
+    try{
+      await prepareSetlistsStore();
+      await window.ChordStageSetlists?.load();
+      renderLibrary();
+    }catch(e){
+      console.warn('Setlists failed to load, but songs remain available',e);
+      toast('Setlist storage unavailable. Your songs can still be opened.');
+    }
+  }
   main();
   // Small pure functions exposed for automated verification.
   window.ChordStageMath={transposeRoot,transposeChord,formatDuration,normOffset};
