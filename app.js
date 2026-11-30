@@ -13,9 +13,73 @@
 
   function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3500);}
   function uid(){return (globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():`song-${Date.now()}-${Math.random().toString(36).slice(2)}`;}
-  function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('chordstage-library',2);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio',{keyPath:'id'});if(!d.objectStoreNames.contains('setlists'))d.createObjectStore('setlists',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-  function read(store,key){return new Promise((resolve,reject)=>{const q=db.transaction(store,'readonly').objectStore(store);const r=key===undefined?q.getAll():q.get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-  function write(store,value,remove=false){return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store)[remove?'delete':'put'](value);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Could not save to device'));tx.onabort=()=>reject(tx.error||new Error('Storage transaction failed'));});}
+  // Open the existing song/audio database at its CURRENT version. Forcing
+  // a schema upgrade blocks on older installed tabs that keep v1 open, leaving
+  // every app button without handlers while main() awaits the database.
+  // A v2 database already containing setlists is reused unchanged.
+  let setlistsDB=null;
+  function openDB(){
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open('chordstage-library');
+      req.onupgradeneeded=()=>{
+        const d=req.result;
+        if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});
+        if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio',{keyPath:'id'});
+      };
+      req.onsuccess=()=>{
+        const connection=req.result;
+        connection.onversionchange=()=>connection.close();
+        resolve(connection);
+      };
+      req.onerror=()=>reject(req.error||new Error('Could not open local song database'));
+      req.onblocked=()=>{console.warn('ChordStage song database is blocked by another open tab');};
+    });
+  }
+  function openSetlistsDB(){
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open('chordstage-setlists',1);
+      req.onupgradeneeded=()=>{
+        const d=req.result;
+        if(!d.objectStoreNames.contains('setlists'))d.createObjectStore('setlists',{keyPath:'id'});
+      };
+      req.onsuccess=()=>{
+        setlistsDB=req.result;
+        setlistsDB.onversionchange=()=>setlistsDB?.close();
+        resolve();
+      };
+      req.onerror=()=>reject(req.error||new Error('Could not open local setlists database'));
+      req.onblocked=()=>reject(new Error('Setlists database blocked by another tab'));
+    });
+  }
+  async function prepareSetlistsStore(){
+    // Keep existing v2 setlists in place; never downgrade or clear that DB.
+    if(db.objectStoreNames.contains('setlists'))return;
+    await openSetlistsDB();
+  }
+  function databaseFor(store){
+    if(store==='setlists'&&setlistsDB)return setlistsDB;
+    return db;
+  }
+  function read(store,key){
+    return new Promise((resolve,reject)=>{
+      try{
+        const q=databaseFor(store).transaction(store,'readonly').objectStore(store);
+        const r=key===undefined?q.getAll():q.get(key);
+        r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('Could not read local '+store));
+      }catch(e){reject(e);}
+    });
+  }
+  function write(store,value,remove=false){
+    return new Promise((resolve,reject)=>{
+      try{
+        const tx=databaseFor(store).transaction(store,'readwrite');
+        tx.objectStore(store)[remove?'delete':'put'](value);
+        tx.oncomplete=()=>resolve();
+        tx.onerror=()=>reject(tx.error||new Error('Could not save to device'));
+        tx.onabort=()=>reject(tx.error||new Error('Storage transaction failed'));
+      }catch(e){reject(e);}
+    });
+  }
   async function saveSong(song){song.updatedAt=Date.now();await write('songs',song);const i=songs.findIndex(s=>s.id===song.id);if(i<0)songs.push(song);else songs[i]=song;selected=song;renderLibrary();renderSong();}
   async function seedLibrary(){const demo={id:uid(),title:'Midnight Roads',artist:'Your first stage chart',key:'C',bpm:94,chart:'Intro:\n[C]   [G]   [Am]   [F]\n\nVerse 1:\n[C]We set our sails for the [G]morning light\n[Am]Chasing every star [F]through the night\n[C]Every mile a story [G]left to tell\n[Am]Follow that old rhythm [F]we know well\n\nChorus:\n[F]Take me down those [C]midnight roads\n[G]Where the wild wind [Am]comes and goes\n[F]Hold the note and [C]let it ring\n[G]We still have a [C]song to sing',cues:[{t:0,chord:'C'},{t:2.6,chord:'G'},{t:5.2,chord:'Am'},{t:7.9,chord:'F'},{t:10.5,chord:'C'}],updatedAt:Date.now()};await write('songs',demo);songs=[demo];}
   function normOffset(n){return ((n%12)+12)%12;}
@@ -162,7 +226,11 @@
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&scrollRunning){stopScroll();toast('Auto-scroll paused while the app was in the background');}});
   }
   function updateNetwork(){$('connectionDot').classList.toggle('offline',!navigator.onLine);$('connectionText').textContent=navigator.onLine?'LOCAL FIRST':'OFFLINE READY';}
-  async function main(){try{db=await openDB();
+  async function main(){try{
+    db=await openDB();
+    try{await prepareSetlistsStore();}
+    catch(error){console.warn('Setlists storage unavailable:',error);}
+
     if(window.ChordStageSetlists)window.ChordStageSetlists.init({
       read,write,uid,toast,
       getSongs:()=>songs,
