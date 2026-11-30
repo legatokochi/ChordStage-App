@@ -160,7 +160,7 @@
   }
   function open(id){
     if(!setlists.some(s=>s.id===id))return;
-    selectedId=id;api.refresh();
+    selectedId=id;api.refresh();$('sidebar').classList.remove('open');
   }
   function importData(items){
     if(!Array.isArray(items))return [];
