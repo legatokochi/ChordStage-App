@@ -30,3 +30,16 @@ assert.equal(sandbox2.window.ChordStageLyrics.render(host,arrangement),true);
 assert.equal(host.children.length,4);
 assert.equal(host.children[0].children[1].textContent,'First line\nSecond line');
 console.log('PASS: vocalist lyrics sections, original line breaks, ordering, safety and stage rendering.');
+
+
+const pasted=api.includePendingPaste([{title:'Verse 1',text:''}],'Pasted first line\nPasted second line');
+assert.equal(pasted.error,null);
+assert.equal(pasted.sections.length,1);
+assert.equal(pasted.sections[0].text,'Pasted first line\nPasted second line');
+const appended=api.includePendingPaste([{title:'Verse 1',text:'Already written'}],'New chorus');
+assert.equal(appended.sections.length,2);
+assert.equal(appended.sections[1].title,'Pasted Lyrics');
+assert.equal(appended.sections[1].text,'New chorus');
+const empty=api.includePendingPaste([{title:'Verse 1',text:'Normal input'}],'');
+assert.equal(empty.sections.length,1);
+console.log('PASS: Save can include pending paste without pressing Add pasted lyrics.');
