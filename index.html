@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d111d">
   <meta name="description" content="An offline-first chord book for rehearsals and live stages.">
-  <link rel="manifest" href="./manifest.webmanifest?v=7">
+  <link rel="manifest" href="./manifest.webmanifest?v=8">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=7">
-  <link rel="stylesheet" href="./composer.css?v=7">
+  <link rel="stylesheet" href="./styles.css?v=8">
+  <link rel="stylesheet" href="./composer.css?v=8">
+  <link rel="stylesheet" href="./lyrics.css?v=8">
   <title>ChordStage — Your set. Your sound.</title>
 </head>
 <body>
@@ -27,24 +28,28 @@
     <div class="shell">
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-heading"><div><span class="eyebrow">YOUR REPERTOIRE</span><h2>Song Library <span id="songCount" class="count">0</span></h2></div><button class="icon-button close-sidebar" id="closeSidebar" aria-label="Close library">×</button></div>
+        <div class="library-switch" role="group" aria-label="Choose a song library">
+          <button id="libraryChords" type="button" class="library-switch-button active" aria-pressed="true">♫ Chords</button>
+          <button id="libraryLyrics" type="button" class="library-switch-button" aria-pressed="false">♬ Lyrics</button>
+        </div>
         <div class="searchbox"><span aria-hidden="true">⌕</span><input type="search" id="searchInput" placeholder="Search songs or artists" aria-label="Search songs or artists"></div>
-        <button class="button button-primary full-width" id="newSongBtn" type="button">＋ Add new song</button>
+        <button class="button button-primary full-width" id="newSongBtn" type="button">＋ Add chord song</button>
         <div id="songList" class="song-list" role="list"></div>
         <div class="sidebar-footer">Saved on this device <span aria-hidden="true">●</span> No account needed</div>
       </aside>
 
       <main class="workspace">
-        <div class="empty-state hidden" id="emptyState"><div class="empty-icon">♫</div><h1>Start your setlist</h1><p>Add a song to begin building your offline chord library.</p><button id="emptyAddBtn" class="button button-primary">Add a song</button></div>
+        <div class="empty-state hidden" id="emptyState"><div class="empty-icon">♫</div><h1>Start your setlist</h1><p>Add chords or lyrics to build your offline stage library.</p><button id="emptyAddBtn" class="button button-primary">Add a song</button></div>
         <div id="songWorkspace">
           <div class="song-header">
             <button id="libraryToggle" class="icon-button hamburger" type="button" aria-label="Open song library">☰</button>
             <div class="song-heading"><span class="eyebrow">NOW ON YOUR STAND</span><h1 id="songTitle">—</h1><div class="song-subtitle"><span id="songArtist">—</span><span class="dot">●</span><span id="songMeta">—</span></div></div>
             <div class="song-header-actions"><button id="editSongBtn" class="button button-secondary">✎ <span>Edit</span></button><button id="stageBtn" class="button button-accent">⛶ <span>Stage view</span></button></div>
           </div>
-          <nav class="tabs" aria-label="Song view"><button class="tab active" data-tab="chart">CHORD SHEET</button><button class="tab" data-tab="play">PLAY ALONG</button><button class="tab" data-tab="timings">CHORD TIMINGS</button><button class="tab" data-tab="analyze">AUDIO ANALYSIS <span class="beta">BETA</span></button></nav>
+          <nav class="tabs" aria-label="Song view"><button class="tab active" data-tab="chart" id="mainChartTab">CHORD SHEET</button><button class="tab" data-tab="play">PLAY ALONG</button><button class="tab" data-tab="timings">CHORD TIMINGS</button><button class="tab" data-tab="analyze">AUDIO ANALYSIS <span class="beta">BETA</span></button></nav>
 
           <section id="chartPanel" class="panel" aria-label="Chord sheet">
-            <div class="chart-toolbar"><div class="toolbar-group"><span class="mini-label">TRANSPOSE</span><button id="transposeDown" class="step-button" aria-label="Transpose down one semitone">−</button><strong id="transposeLabel">Original</strong><button id="transposeUp" class="step-button" aria-label="Transpose up one semitone">＋</button><button id="transposeReset" class="text-link">Reset</button></div><div class="toolbar-group"><span class="mini-label">TEXT SIZE</span><button id="fontDown" class="step-button" aria-label="Decrease font size">A−</button><span id="fontLabel" class="value-pill">22</span><button id="fontUp" class="step-button" aria-label="Increase font size">A＋</button></div></div>
+            <div class="chart-toolbar"><div class="toolbar-group" id="transposeGroup"><span class="mini-label">TRANSPOSE</span><button id="transposeDown" class="step-button" aria-label="Transpose down one semitone">−</button><strong id="transposeLabel">Original</strong><button id="transposeUp" class="step-button" aria-label="Transpose up one semitone">＋</button><button id="transposeReset" class="text-link">Reset</button></div><div class="toolbar-group"><span class="mini-label">TEXT SIZE</span><button id="fontDown" class="step-button" aria-label="Decrease font size">A−</button><span id="fontLabel" class="value-pill">22</span><button id="fontUp" class="step-button" aria-label="Increase font size">A＋</button></div></div>
             <div class="chart-container" id="chartContainer" tabindex="0"><div id="chartPaper" class="chart-paper"></div></div>
             <div class="scroll-toolbar"><div class="scroll-section"><button id="scrollToggle" class="button button-primary">▶ Auto-scroll</button><label class="switch-label"><input id="bpmMode" type="checkbox"><span>Sync to BPM</span></label></div><div class="scroll-section"><label for="scrollSpeed" class="mini-label" id="scrollSettingLabel">SCROLL SPEED</label><input id="scrollSpeed" type="range" min="5" max="120" step="1" value="30"><span id="scrollSpeedLabel" class="speed-label">30 px/s</span></div></div>
           </section>
@@ -189,10 +194,48 @@
       </div>
     </form>
   </dialog>
-  <script src="./chord-sound.js?v=7" defer></script>
-  <script src="./composer.js?v=7" defer></script>
-  <script src="./analysis.js?v=7" defer></script>
-  <script src="./chart-notation.js?v=7" defer></script>
-  <script src="./app.js?v=7" defer></script>
+
+  <dialog id="lyricsDialog" class="lyrics-dialog" aria-labelledby="lyricsHeading">
+    <form id="lyricsForm" class="lyrics-form" novalidate>
+      <div class="lyrics-form-heading">
+        <div><span class="eyebrow">FOR VOCALISTS · YOUR OWN ARRANGEMENT</span><h2 id="lyricsHeading">Add lyrics song</h2></div>
+        <button type="button" class="icon-button" id="lyricsCloseBtn" aria-label="Close lyrics editor">×</button>
+      </div>
+      <div class="lyrics-details">
+        <label>Song title<input id="lyricsTitle" type="text" maxlength="140" placeholder="Enter song title" required></label>
+        <label>Artist / band<input id="lyricsArtist" type="text" maxlength="140" placeholder="Optional"></label>
+        <label>Tempo (BPM)<input id="lyricsBpm" type="number" min="30" max="300" value="90"></label>
+      </div>
+      <div class="lyrics-paste-area">
+        <div><strong>Paste lyrics</strong><p>Paste any lyrics you have permission to use, then arrange the words in your preferred order.</p></div>
+        <textarea id="lyricsQuickPaste" rows="5" placeholder="Paste lyrics here..."></textarea>
+        <button type="button" id="lyricsPasteBtn" class="button button-secondary">＋ Add pasted lyrics</button>
+      </div>
+      <div class="lyrics-edit-heading">
+        <div><h3>Song sections</h3><span id="lyricsSectionCount">1 section</span><span id="lyricsCharCount">0 characters</span></div>
+      </div>
+      <div id="lyricsSections" class="lyrics-sections" aria-live="polite"></div>
+      <div class="lyrics-add-row">
+        <label>Add section
+          <select id="lyricsSectionType"></select>
+        </label>
+        <input id="lyricsCustomHeading" class="hidden" type="text" maxlength="65" placeholder="Custom section name" aria-label="Custom section name"/>
+        <button type="button" id="lyricsAddSectionBtn" class="button button-secondary">＋ Add section</button>
+      </div>
+      <p class="lyrics-help">Move sections ↑ / ↓, duplicate a chorus, or change section headings. Line breaks stay intact. The singer's Stage View supports large text and auto-scroll.</p>
+      <div class="lyrics-footer">
+        <button id="lyricsDeleteBtn" type="button" class="button button-danger hidden">Delete song</button>
+        <div class="dialog-spacer"></div>
+        <button id="lyricsCancelBtn" type="button" class="button button-secondary">Cancel</button>
+        <button id="lyricsSaveBtn" type="submit" class="button button-primary">Save lyrics song</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="./chord-sound.js?v=8" defer></script>
+  <script src="./composer.js?v=8" defer></script>
+  <script src="./analysis.js?v=8" defer></script>
+  <script src="./chart-notation.js?v=8" defer></script>
+  <script src="./lyrics.js?v=8" defer></script>
+  <script src="./app.js?v=8" defer></script>
 </body>
 </html>
