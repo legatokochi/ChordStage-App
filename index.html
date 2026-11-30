@@ -23,8 +23,11 @@
         <button id="exportBtn" class="button button-secondary top-backup" type="button" title="Export charts, without audio">Export backup</button>
         <label class="button button-secondary top-backup" for="backupInput" title="Restore a JSON backup">Restore</label>
         <input id="backupInput" type="file" accept="application/json,.json" hidden>
+        <button id="recoverBackupBtn" type="button" class="button button-secondary top-backup" title="Safely download your locally saved songs even if the app cannot start">Recover backup</button>
       </div>
     </header>
+
+    <p id="appLoadStatus" class="app-load-status" role="status" aria-live="polite">Starting ChordStage…</p>
 
     <div class="shell">
       <aside class="sidebar" id="sidebar">
@@ -292,6 +295,7 @@
   <script src="./chart-notation.js?v=11" defer></script>
   <script src="./lyrics.js?v=11" defer></script>
   <script src="./setlists.js?v=11" defer></script>
-  <script src="./app.js?v=11" defer></script>
+  <script src="./recovery.js?v=12" defer></script>
+  <script src="./app.js?v=12" defer></script>
 </body>
 </html>
