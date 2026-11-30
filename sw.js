@@ -1,6 +1,6 @@
-/* ChordStage offline shell v12. Prefer fresh assets while online; keep offline copies. */
-const CACHE='chordstage-shell-v12';
-const ASSETS=['./','./index.html','./styles.css','./composer.css','./lyrics.css','./lyrics.js','./setlists.css','./setlists.js','./recovery.js','./recovery.html','./chord-sound.js','./composer.js','./chart-notation.js','./analysis.js','./app.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
+/* ChordStage offline shell v13. Prefer fresh assets while online; keep offline copies. */
+const CACHE='chordstage-shell-v13';
+const ASSETS=['./','./index.html','./styles.css','./composer.css','./lyrics.css','./lyrics.js','./setlists.css','./setlists.js','./recovery.js','./recovery.html','./restore.html','./backup-restore.js','./chord-sound.js','./composer.js','./chart-notation.js','./analysis.js','./app.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });
