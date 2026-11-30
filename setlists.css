@@ -1,0 +1,62 @@
+/* ChordStage Setlists — responsive, stage-oriented song planning. */
+.setlists-nav-button{width:100%;display:flex;align-items:center;gap:11px;border:1px solid #3a4b62;border-radius:10px;color:#dae6f8;background:#1a2739;font:inherit;font-weight:850;padding:11px 13px;margin:-1px 0 14px;min-height:43px;font-size:13px;text-align:left}
+.setlists-nav-button.active{background:#29422d;border-color:#90c16f;color:var(--accent)}
+.setlists-nav-chevron{margin-left:auto;font-size:21px;line-height:1;color:#9eafc4}
+.setlists-nav-button.active .setlists-nav-chevron{color:var(--accent)}
+.setlist-sidebar-item{min-height:55px}
+.setlist-empty-note{color:#93a5bd;font-size:13px;line-height:1.55;padding:14px 6px}
+.setlist-workspace{max-width:1050px;margin:auto}
+.setlist-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:23px;margin-bottom:25px}
+.setlist-header h1{font-size:clamp(26px,4vw,39px);margin:8px 0}
+.setlist-header p{color:#99a9be;margin:0;font-size:13px}
+.setlist-welcome{padding:55px 22px;border:1px dashed #405674;border-radius:16px;text-align:center;background:#131e30}
+.setlist-welcome h2{font-size:23px}
+.setlist-welcome p{color:#a3b2c8;font-size:14px;max-width:410px;line-height:1.6;margin:0 auto 19px}
+.setlist-welcome-icon{font-size:49px;color:var(--accent)}
+.setlist-title-row{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:21px}
+.setlist-title-row h2{font-size:clamp(22px,3vw,32px);margin:0 0 7px;overflow-wrap:anywhere}
+.setlist-title-row p{font-size:13px;color:#9fb0c7;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px}
+.setlist-count{font-size:12px;color:var(--accent);font-weight:800}
+.setlist-songs{display:grid;gap:9px;margin-bottom:20px}
+.setlist-song-row{border:1px solid #35465f;border-radius:12px;background:#172235;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px}
+.setlist-song-main{display:flex;align-items:center;gap:15px;min-width:0;flex:1}
+.setlist-song-number{font-size:16px;color:#91aa7a;font-weight:900;flex:0 0 26px}
+.setlist-song-info{min-width:0;flex:1}
+.setlist-song-info strong{font-size:14px;color:#f2f6ff;overflow-wrap:anywhere;display:block}
+.setlist-song-info small{font-size:11px;color:#93a6bf;line-height:1.45;display:block;margin-top:3px}
+.setlist-dialog{width:min(850px,96vw);max-height:94dvh;background:#111b2c;color:var(--text);border:1px solid #3c4c67;border-radius:17px;padding:0;box-shadow:0 24px 100px #000d}
+.setlist-dialog::backdrop{background:#020611db}
+.setlist-dialog form{padding:21px;max-height:94dvh;overflow-y:auto}
+.setlist-dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.setlist-dialog-heading h2{font-size:25px;margin:7px 0 19px}
+.setlist-form-fields{display:grid;gap:12px;margin-bottom:23px}
+.setlist-form-fields label{font-size:12px;font-weight:750;color:#b7c8dd;display:grid;gap:7px}
+.setlist-form-fields input,.setlist-form-fields textarea,.setlist-picker-tools input,.setlist-picker-tools select{background:#0b1421;border:1px solid #445772;color:#f0f6ff;border-radius:9px;width:100%;min-width:0;padding:11px;font:inherit;font-size:14px}
+.setlist-form-fields textarea{resize:vertical;min-height:65px;line-height:1.5}
+.setlist-editor-subheading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:17px 0 10px}
+.setlist-editor-subheading h3{margin:0;font-size:15px}
+.setlist-editor-subheading span{font-size:11px;color:#a2b5c9}
+.setlist-selected-songs,.setlist-song-picker{background:#121e2e;border:1px solid #33465e;border-radius:12px;padding:7px;display:grid;gap:6px;max-height:250px;overflow-y:auto}
+.setlist-picker-tools{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:9px;margin-bottom:10px}
+.setlist-picker-row{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:10px 11px;border-radius:9px;background:#1d2b40;border:1px solid #2e4058}
+.setlist-picker-row .button{padding:8px 12px;flex-shrink:0;min-height:35px}
+.setlist-reorder{display:flex;gap:5px;align-items:center;flex-shrink:0}
+.setlist-small-btn{background:#2b3a50;border:1px solid #4a5a70;color:#e7eefb;width:33px;height:34px;border-radius:8px;font-size:17px}
+.setlist-small-btn:disabled{opacity:.35}
+.setlist-small-btn.setlist-remove{color:#ffb3bb}
+.setlist-dialog-footer{display:flex;gap:9px;align-items:center;border-top:1px solid #364961;padding-top:15px;margin-top:20px;flex-wrap:wrap}
+.setlist-form-message{background:#482831;border:1px solid #a85e70;color:#ffe6e9;border-radius:9px;padding:11px 14px;font-size:13px;line-height:1.45}
+.setlist-visually-hidden{position:absolute!important;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
+@media(max-width:680px){
+ .setlist-header{align-items:flex-start}
+ .setlist-workspace .button{white-space:normal}
+ .setlist-dialog{width:100vw;max-width:100vw;max-height:100dvh;border-radius:0;margin:0}
+ .setlist-dialog form{max-height:100dvh;padding:14px}
+ .setlist-picker-tools{grid-template-columns:minmax(0,1fr) 112px}
+ .setlist-song-row{padding:10px}
+ .setlist-song-row .button{padding:8px 10px;min-width:60px}
+ .setlist-picker-row{padding:9px 7px;gap:8px}
+ .setlist-picker-row .button{font-size:12px;padding:7px 9px}
+ .setlist-reorder{gap:3px}
+ .setlist-small-btn{width:30px;height:32px}
+}
