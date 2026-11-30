@@ -33,10 +33,12 @@
       $('searchInput').placeholder='Search setlists';
       $('newSongBtn').textContent='＋ Create setlist';
       $('songCount').textContent=window.ChordStageSetlists?.all().length||0;
+      $('libraryHeading').textContent='Setlists';
       window.ChordStageSetlists?.renderSidebar(list,m);
       return;
     }
     $('librarySetlists').classList.remove('active');$('librarySetlists').setAttribute('aria-pressed','false');
+    $('libraryHeading').textContent='Song Library';
     const matches=s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s);
     const filtered=[...songs].filter(matches).sort((a,b)=>a.title.localeCompare(b.title)).filter(s=>(s.title+' '+(s.artist||'')).toLocaleLowerCase().includes(q));
     $('songCount').textContent=songs.filter(matches).length;
@@ -145,6 +147,7 @@
    function connectEvents(){for(const key of [...new Set([...SHARPS,...FLATS])]){const option=document.createElement('option');option.value=key;option.textContent=key;$('editKey').append(option);}
     $('libraryChords').addEventListener('click',()=>switchLibrary('chords'));$('libraryLyrics').addEventListener('click',()=>switchLibrary('lyrics'));
     $('librarySetlists').addEventListener('click',openSetlists);
+    $('setlistLibraryToggle').addEventListener('click',()=>$('sidebar').classList.add('open'));
     $('searchInput').addEventListener('input',renderLibrary);$('newSongBtn').addEventListener('click',chooseNewSong);$('emptyAddBtn').addEventListener('click',chooseNewSong);$('newSongClose').addEventListener('click',()=>$('newSongDialog').close());$('newSongQuick').addEventListener('click',()=>{$('newSongDialog').close();openEditor(true);});$('newSongCompose').addEventListener('click',()=>{$('newSongDialog').close();openComposerFor(null);});$('editSongBtn').addEventListener('click',()=>isLyrics(selected)?window.ChordStageLyrics?.open(selected):selected?.composition?openComposerFor(selected):openEditor(false));$('cancelEditor').addEventListener('click',()=>$('editorDialog').close());$('cancelEditorTop').addEventListener('click',()=>$('editorDialog').close());$('editorForm').addEventListener('submit',handleSave);$('deleteSongBtn').addEventListener('click',deleteCurrentSong);
     $('libraryToggle').addEventListener('click',()=>$('sidebar').classList.add('open'));$('closeSidebar').addEventListener('click',()=>$('sidebar').classList.remove('open'));
     document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>setTab(t.dataset.tab)));$('stageBtn').addEventListener('click',stageMode);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('stage-active'))exitStage();});
