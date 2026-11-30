@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ChordStage — Local Song Recovery</title>
+  <meta name="theme-color" content="#0b101c">
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:#0b101c;color:#f1f6ff;min-height:100vh}
+    main{max-width:630px;margin:8vh auto;padding:26px;background:#151f30;border:1px solid #36475e;border-radius:17px}
+    h1{font-size:28px;line-height:1.2;margin:10px 0 16px}p{color:#bccae0;line-height:1.6}
+    button{background:#b8f36a;color:#14230f;border:0;border-radius:11px;padding:15px 22px;font-size:16px;font-weight:850;cursor:pointer}
+    button:disabled{opacity:.55}a{color:#b8f36a}#appLoadStatus{min-height:26px;overflow-wrap:anywhere}
+    .eyebrow{color:#b8f36a;letter-spacing:1px;font-size:12px;font-weight:800}
+    @media(max-width:680px){main{margin:14px;padding:20px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">CHORDSTAGE · DATA RECOVERY</div>
+    <h1>Recover your saved songs</h1>
+    <p>This page reads existing ChordStage songs, lyrics and setlists directly from this browser's storage and downloads a JSON backup. It does not change or delete your library.</p>
+    <p><strong>Use this page on the same device and browser where your songs were originally saved.</strong> Songs stored on a computer will not automatically appear on a phone.</p>
+    <button id="recoverBackupBtn" type="button">Download recovery backup</button>
+    <p id="appLoadStatus" role="status" aria-live="polite">Ready to read local storage.</p>
+    <p><a href="./?refresh=12">Return to ChordStage</a></p>
+    <p>If no songs are found, don't clear site data. Verify you opened this page in the same Chrome profile and address as before.</p>
+  </main>
+  <script src="./recovery.js?v=12" defer></script>
+</body>
+</html>
