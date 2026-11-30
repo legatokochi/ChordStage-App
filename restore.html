@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b101c">
+  <title>ChordStage — Restore Backup</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:#0b101c;color:#f1f6ff;min-height:100vh}
+    main{max-width:750px;margin:5vh auto;padding:26px;background:#151f30;border:1px solid #36475e;border-radius:17px}
+    .eyebrow{color:#b8f36a;letter-spacing:1px;font-size:12px;font-weight:800}
+    h1{font-size:29px;margin:10px 0 16px}p,li{color:#c0cee0;line-height:1.55;font-size:14px}
+    label{display:flex;align-items:flex-start;gap:10px;line-height:1.5;font-size:14px;margin-bottom:12px}
+    input[type=file]{display:block;max-width:100%;background:#0b1522;color:#f1f6ff;border:1px solid #53627a;padding:12px;border-radius:10px;margin:13px 0}
+    input[type=checkbox]{accent-color:#b8f36a;width:18px;height:18px;margin:0;flex-shrink:0}
+    button{border:0;background:#b8f36a;color:#14230f;border-radius:11px;padding:14px 19px;font-size:15px;font-weight:850;cursor:pointer;margin:13px 0}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    a{color:#b8f36a}.panel{background:#0c1625;border:1px solid #344a62;padding:14px;border-radius:12px;margin:15px 0}
+    #restoreStatus{color:#c4d9ec;font-size:14px;line-height:1.55;margin:11px 0}
+    #restoreStatus.error{color:#ffb3bd}
+    #restoreSummary{font-weight:750;margin-bottom:9px}
+    #restorePreview{max-height:180px;overflow:auto;padding-left:24px;margin-bottom:0}
+    .muted{color:#9cacc1}
+    @media(max-width:680px){main{margin:12px;padding:18px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">CHORDSTAGE · SAFE DATA RESTORE</div>
+    <h1>Restore your song backup</h1>
+    <p>Open this page on the phone or computer where you want the songs to appear. It works independently of the main ChordStage interface. It <strong>does not delete your existing library</strong>.</p>
+    <label for="restoreFile"><strong>1. Choose your original JSON backup</strong></label>
+    <input id="restoreFile" type="file" accept=".json,application/json">
+    <div class="panel">
+      <div id="restoreSummary">No backup selected</div>
+      <ul id="restorePreview"></ul>
+      <p id="restoreStatus" role="status" aria-live="polite">Choose a backup to inspect it before restoring.</p>
+    </div>
+    <label for="restoreReplace">
+      <input id="restoreReplace" type="checkbox">
+      Replace any existing songs or setlists that have the exact same saved ID. <strong>Leave this OFF for the safest restore.</strong>
+    </label>
+    <button id="restoreConfirm" type="button" disabled>2. Restore selected backup</button>
+    <p class="muted">Chord sheets, lyric sections and setlists are supported. Attached audio recordings are not included in JSON backups. A restored setlist might show unavailable songs if its source songs aren't in this browser.</p>
+    <p><a href="./?refresh=13">Return to ChordStage</a> · <a href="./recovery.html">Download a recovery backup first</a></p>
+    <p class="muted">Do not clear browser/site data or uninstall the app until you have verified your songs have been recovered.</p>
+  </main>
+  <script src="./backup-restore.js?v=13" defer></script>
+</body>
+</html>
