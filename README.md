@@ -47,6 +47,22 @@ The Composer now puts **Chart Preview** and section tabs at the top, followed by
 
 **Tests:** `node tests/composer.test.cjs`, `node tests/chord-sound.test.cjs`, and `node tests/analyzer.test.cjs`. The final touch, Android install, and audible preview require real-device testing.
 
+
+## Vocalist Lyrics Library (v0.8)
+
+The sidebar now has two separate library filters: **Chords** and **Lyrics**. Existing chord arrangements stay in the Chords library. Switch to **Lyrics → Add lyrics song** to create a singer-friendly lyric sheet without chord notation.
+
+- Enter song name, artist and optional BPM.
+- **Paste** lyrics that you have permission to use, or type them directly into editable sections. Your own line breaks are preserved.
+- Add custom or preset sections such as Verse 1, Verse 2, Pre-Chorus, Chorus, Bridge or Outro. Rename section headings, duplicate choruses and move sections up/down to create your preferred performance order.
+- Save and search lyric songs locally. Reopen a lyric song and press **Edit** to change it. Delete unwanted lyric songs from the editor.
+- **Stage View** renders high-contrast, clean, chord-free lyrics with the existing text-size controls, manual scrolling, and auto-scroll (including the BPM/px-per-beat mode).
+- Export/restore now preserves `kind:'lyrics'` and `lyricSections` with their order and line breaks; recordings still are not included. Previous chord songs and old JSON backups remain compatible.
+
+**Copyright note:** The app does not automatically fetch lyrics from websites. Paste only lyrics that you have rights or permission to use, especially if you intend to publish or distribute a library. Storage is device-local; back up your songs before clearing site data or uninstalling.
+
+Run `node tests/lyrics.test.cjs` for lyrics ordering, formatting and reading-mode rendering tests.
+
 ## What's not included yet
 
 - **Automatic lyrics transcription**: requires a speech recognition model or service; no transcription happens in v0.1.
