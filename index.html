@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d111d">
   <meta name="description" content="An offline-first chord book for rehearsals and live stages.">
-  <link rel="manifest" href="./manifest.webmanifest?v=9">
+  <link rel="manifest" href="./manifest.webmanifest?v=10">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=9">
-  <link rel="stylesheet" href="./composer.css?v=9">
-  <link rel="stylesheet" href="./lyrics.css?v=9">
+  <link rel="stylesheet" href="./styles.css?v=10">
+  <link rel="stylesheet" href="./composer.css?v=10">
+  <link rel="stylesheet" href="./lyrics.css?v=10">
+  <link rel="stylesheet" href="./setlists.css?v=10">
   <title>ChordStage — Your set. Your sound.</title>
 </head>
 <body>
@@ -32,6 +33,7 @@
           <button id="libraryChords" type="button" class="library-switch-button active" aria-pressed="true">♫ Chords</button>
           <button id="libraryLyrics" type="button" class="library-switch-button" aria-pressed="false">♬ Lyrics</button>
         </div>
+        <button id="librarySetlists" type="button" class="setlists-nav-button" aria-pressed="false">☷ <span>Setlists</span> <span class="setlists-nav-chevron">›</span></button>
         <div class="searchbox"><span aria-hidden="true">⌕</span><input type="search" id="searchInput" placeholder="Search songs or artists" aria-label="Search songs or artists"></div>
         <button class="button button-primary full-width" id="newSongBtn" type="button">＋ Add chord song</button>
         <div id="songList" class="song-list" role="list"></div>
@@ -39,6 +41,26 @@
       </aside>
 
       <main class="workspace">
+        <section id="setlistWorkspace" class="setlist-workspace hidden" aria-label="Setlist management">
+          <div class="setlist-header">
+            <div><span class="eyebrow">PLAN YOUR PERFORMANCE</span><h1>Setlists</h1><p>Create running orders from your chord and lyric libraries.</p></div>
+            <button id="setlistAddNewBtn" type="button" class="button button-primary">＋ New setlist</button>
+          </div>
+          <div id="setlistWelcome" class="setlist-welcome">
+            <div class="setlist-welcome-icon">☷</div>
+            <h2>Build your first setlist</h2>
+            <p>Give it a name, add songs from either library, then put them in your preferred playing order.</p>
+            <button id="setlistWelcomeCreate" type="button" class="button button-primary">＋ Create setlist</button>
+          </div>
+          <div id="setlistContent" class="hidden">
+            <div class="setlist-title-row">
+              <div><h2 id="setlistTitle">Setlist</h2><p id="setlistDetails"></p><span id="setlistSongCount" class="setlist-count"></span></div>
+              <button id="setlistEditBtn" type="button" class="button button-secondary">✎ Edit setlist</button>
+            </div>
+            <div id="setlistSongs" class="setlist-songs"></div>
+            <button id="setlistAddSongsBtn" type="button" class="button button-accent">＋ Add / arrange songs</button>
+          </div>
+        </section>
         <div class="empty-state hidden" id="emptyState"><div class="empty-icon">♫</div><h1>Start your setlist</h1><p>Add chords or lyrics to build your offline stage library.</p><button id="emptyAddBtn" class="button button-primary">Add a song</button></div>
         <div id="songWorkspace">
           <div class="song-header">
@@ -232,11 +254,44 @@
       </div>
     </form>
   </dialog>
-  <script src="./chord-sound.js?v=9" defer></script>
-  <script src="./composer.js?v=9" defer></script>
-  <script src="./analysis.js?v=9" defer></script>
-  <script src="./chart-notation.js?v=9" defer></script>
-  <script src="./lyrics.js?v=9" defer></script>
-  <script src="./app.js?v=9" defer></script>
+
+  <dialog id="setlistDialog" class="setlist-dialog" aria-labelledby="setlistEditorTitle">
+    <form id="setlistForm" novalidate>
+      <div class="setlist-dialog-heading">
+        <div><span class="eyebrow">YOUR SHOW · YOUR ORDER</span><h2 id="setlistEditorTitle">Create setlist</h2></div>
+        <button id="setlistDialogClose" type="button" class="icon-button" aria-label="Close setlist editor">×</button>
+      </div>
+      <div class="setlist-form-fields">
+        <label>Setlist name<input id="setlistName" maxlength="120" type="text" placeholder="e.g. Friday Night Live" required></label>
+        <label>Details<textarea id="setlistDescription" maxlength="1500" rows="2" placeholder="Event, venue, date, notes or anything helpful (optional)"></textarea></label>
+      </div>
+      <div class="setlist-editor-subheading"><h3>Playing order</h3><span id="setlistSelectedCount">0 selected</span></div>
+      <div id="setlistSelectedSongs" class="setlist-selected-songs"></div>
+      <div class="setlist-editor-subheading"><h3>Find and add songs</h3><span id="setlistPickerCount">0 available</span></div>
+      <div class="setlist-picker-tools">
+        <label class="setlist-search-field"><span class="setlist-visually-hidden">Search songs</span><input id="setlistPickerSearch" type="search" placeholder="Search song or artist..." aria-label="Search songs or artists to add"></label>
+        <select id="setlistPickerFilter" aria-label="Filter songs to add">
+          <option value="all">All songs</option>
+          <option value="chords">Chords</option>
+          <option value="lyrics">Lyrics</option>
+        </select>
+      </div>
+      <div id="setlistSongPicker" class="setlist-song-picker"></div>
+      <p id="setlistFormMessage" class="setlist-form-message hidden" role="alert"></p>
+      <div class="setlist-dialog-footer">
+        <button id="setlistDeleteBtn" type="button" class="button button-danger hidden">Delete setlist</button>
+        <div class="dialog-spacer"></div>
+        <button id="setlistCancelBtn" type="button" class="button button-secondary">Cancel</button>
+        <button id="setlistSaveBtn" type="submit" class="button button-primary">Save setlist</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="./chord-sound.js?v=10" defer></script>
+  <script src="./composer.js?v=10" defer></script>
+  <script src="./analysis.js?v=10" defer></script>
+  <script src="./chart-notation.js?v=10" defer></script>
+  <script src="./lyrics.js?v=10" defer></script>
+  <script src="./setlists.js?v=10" defer></script>
+  <script src="./app.js?v=10" defer></script>
 </body>
 </html>
