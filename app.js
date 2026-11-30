@@ -8,12 +8,12 @@
   const audio=$('audioPlayer');
   let db,songs=[],selected=null,editorId=null,audioUrl=null,pendingAnalysis=null,installEvent=null;
   let offset=0,fontSize=Math.max(15,Math.min(56,Number(localStorage.getItem('cs-font'))||22));
-  let currentTab='chart',scrollRunning=false,scrollFrame=0,lastScrollAt=0,toastTimer,libraryType='chords';
+  let currentTab='chart',scrollRunning=false,scrollFrame=0,lastScrollAt=0,toastTimer,libraryType='chords',setlistsActive=false;
   const isLyrics=s=>s?.kind==='lyrics';
 
   function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3500);}
   function uid(){return (globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():`song-${Date.now()}-${Math.random().toString(36).slice(2)}`;}
-  function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('chordstage-library',1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+  function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('chordstage-library',2);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio',{keyPath:'id'});if(!d.objectStoreNames.contains('setlists'))d.createObjectStore('setlists',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
   function read(store,key){return new Promise((resolve,reject)=>{const q=db.transaction(store,'readonly').objectStore(store);const r=key===undefined?q.getAll():q.get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
   function write(store,value,remove=false){return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store)[remove?'delete':'put'](value);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Could not save to device'));tx.onabort=()=>reject(tx.error||new Error('Storage transaction failed'));});}
   async function saveSong(song){song.updatedAt=Date.now();await write('songs',song);const i=songs.findIndex(s=>s.id===song.id);if(i<0)songs.push(song);else songs[i]=song;selected=song;renderLibrary();renderSong();}
@@ -25,6 +25,18 @@
   function formatDuration(time){if(!Number.isFinite(time))return '0:00';const s=Math.max(0,Math.floor(time));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
   function renderLibrary(){
     const list=$('songList');list.replaceChildren();const q=$('searchInput').value.trim().toLocaleLowerCase();
+    if(setlistsActive){
+      const m=$('searchInput').value.trim();
+      $('librarySetlists').classList.add('active');$('librarySetlists').setAttribute('aria-pressed','true');
+      $('libraryChords').classList.remove('active');$('libraryLyrics').classList.remove('active');
+      $('libraryChords').setAttribute('aria-pressed','false');$('libraryLyrics').setAttribute('aria-pressed','false');
+      $('searchInput').placeholder='Search setlists';
+      $('newSongBtn').textContent='＋ Create setlist';
+      $('songCount').textContent=window.ChordStageSetlists?.all().length||0;
+      window.ChordStageSetlists?.renderSidebar(list,m);
+      return;
+    }
+    $('librarySetlists').classList.remove('active');$('librarySetlists').setAttribute('aria-pressed','false');
     const matches=s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s);
     const filtered=[...songs].filter(matches).sort((a,b)=>a.title.localeCompare(b.title)).filter(s=>(s.title+' '+(s.artist||'')).toLocaleLowerCase().includes(q));
     $('songCount').textContent=songs.filter(matches).length;
@@ -42,13 +54,14 @@
     if(!filtered.length){const e=document.createElement('p');e.style.cssText='padding:12px;color:#8290a7;font-size:13px';e.textContent=q?'No matching songs':libraryType==='lyrics'?'No lyrics yet. Tap Add lyrics song to begin.':'No chord songs in this library.';list.append(e);}
   }
   function switchLibrary(type){
+    setlistsActive=false; $('setlistWorkspace').classList.add('hidden');
     libraryType=type==='lyrics'?'lyrics':'chords';localStorage.setItem('cs-library-type',libraryType);
     const first=songs.find(s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s));
     if(first)selectSong(first.id);
     else{stopScroll();audio.pause();selected=null;renderLibrary();renderSong();}
     renderLibrary();
   }
-  function selectSong(id){const s=songs.find(song=>song.id===id);if(!s)return;stopScroll();audio.pause();selected=s;libraryType=isLyrics(s)?'lyrics':'chords';localStorage.setItem('cs-library-type',libraryType);offset=0;pendingAnalysis=null;localStorage.setItem('cs-selected',id);renderLibrary();renderSong();loadAudio();}
+  function selectSong(id){const s=songs.find(song=>song.id===id);if(!s)return;setlistsActive=false;$('setlistWorkspace').classList.add('hidden');stopScroll();audio.pause();selected=s;libraryType=isLyrics(s)?'lyrics':'chords';localStorage.setItem('cs-library-type',libraryType);offset=0;pendingAnalysis=null;localStorage.setItem('cs-selected',id);renderLibrary();renderSong();loadAudio();}
   function lineElement(line){const row=document.createElement('div');row.className='chart-line';if(!line.trim()){row.textContent='\u00a0';return row;}const re=/\[([^\]]+)\]/g;let matches=[...line.matchAll(re)];if(!matches.length){row.classList.add(/^\s*(intro|verse|chorus|bridge|outro|interlude|pre-chorus|solo|instrumental|ending|refrain)[\w\s-]*:/i.test(line)?'section-line':'plain-line');row.textContent=line;return row;}let first=matches[0].index;if(first>0)row.append(document.createTextNode(line.slice(0,first)));for(let i=0;i<matches.length;i++){const match=matches[i],end=match.index+match[0].length,next=matches[i+1]?.index??line.length;const pair=document.createElement('span');pair.className='chord-pair';const chord=document.createElement('span');chord.className='chord-label';chord.textContent=transposeChord(match[1],offset);const lyric=document.createElement('span');lyric.className='lyric-text';lyric.textContent=line.slice(end,next)||'\u00a0';pair.append(chord,lyric);row.append(pair);}return row;}
   function renderChart(){const paper=$('chartPaper');paper.replaceChildren();paper.style.setProperty('--chart-font',fontSize+'px');
     const lyrics=isLyrics(selected);
@@ -63,7 +76,7 @@
     $('songMeta').textContent=lyrics?`Lyrics · ${selected?.bpm||90} BPM`:`Key of ${key}  ·  ${selected?.bpm||90} BPM${selected?.timeSignature?'  ·  '+selected.timeSignature:''}`;
     $('transposeLabel').textContent=formatOffset();$('fontLabel').textContent=fontSize;$('chartContainer').scrollTop=0;
   }
-  function renderSong(){const has=Boolean(selected);$('songWorkspace').classList.toggle('hidden',!has);$('emptyState').classList.toggle('hidden',has);
+  function renderSong(){const has=Boolean(selected);$('songWorkspace').classList.toggle('hidden',setlistsActive||!has);$('emptyState').classList.toggle('hidden',setlistsActive||has);
     document.body.classList.toggle('lyrics-mode',has&&isLyrics(selected));
     $('mainChartTab').textContent=has&&isLyrics(selected)?'LYRICS':'CHORD SHEET';
     if(!has)return;
@@ -85,19 +98,53 @@
   function addCue(time,chord){if(!selected)return;selected.cues=Array.isArray(selected.cues)?selected.cues:[];selected.cues.push({t:safeTime(time),chord:String(chord||'C').trim().slice(0,30)||'C'});saveSong(selected).then(()=>toast('Chord timing saved')).catch(e=>toast(e.message));}
   async function loadAudio(){if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}audio.removeAttribute('src');audio.load();$('audioName').textContent='No recording attached';$('removeAudioBtn').classList.add('hidden');if(!selected){updatePlayer();return;}const songId=selected.id;try{const item=await read('audio',songId);if(!selected||selected.id!==songId)return;if(item?.blob){audioUrl=URL.createObjectURL(item.blob);audio.src=audioUrl;audio.load();$('audioName').textContent=item.name||'Attached recording';$('removeAudioBtn').classList.remove('hidden');}}catch(e){toast('Could not read recording: '+e.message);}updatePlayer();}
   async function attachAudio(file){if(!file||!selected)return;if(file.size>130*1024*1024){toast('File exceeds the 130 MB per-recording limit');return;}const id=selected.id;try{await write('audio',{id,blob:file,name:file.name,type:file.type||''});await loadAudio();toast('Audio saved on this device. Remember to keep your original file.');}catch(e){toast('Could not save audio. Check available device storage.');}}
-  function exportBackup(){const data={format:'ChordStage',version:1,exportedAt:new Date().toISOString(),note:'Charts and chord cues only. Audio recordings are NOT included.',songs:songs.map(s=>({id:s.id,title:s.title,artist:s.artist,key:s.key,bpm:s.bpm,chart:s.chart,cues:s.cues||[],timeSignature:s.timeSignature||'4/4',composition:s.composition||null,kind:isLyrics(s)?'lyrics':'chords',lyricSections:isLyrics(s)?s.lyricSections||[]:undefined,updatedAt:s.updatedAt}))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`chordstage-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Charts and timings exported (audio excluded)');}
+  function exportBackup(){const data={format:'ChordStage',version:1,exportedAt:new Date().toISOString(),note:'Charts and chord cues only. Audio recordings are NOT included.',songs:songs.map(s=>({id:s.id,title:s.title,artist:s.artist,key:s.key,bpm:s.bpm,chart:s.chart,cues:s.cues||[],timeSignature:s.timeSignature||'4/4',composition:s.composition||null,kind:isLyrics(s)?'lyrics':'chords',lyricSections:isLyrics(s)?s.lyricSections||[]:undefined,updatedAt:s.updatedAt})),setlists:window.ChordStageSetlists?.all()||[]};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`chordstage-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Charts and timings exported (audio excluded)');}
   function normaliseImported(x){if(!x||typeof x!=='object'||typeof x.title!=='string'||!x.title.trim())return null;return{id:typeof x.id==='string'&&x.id.length<120?x.id:uid(),title:x.title.slice(0,140).trim(),artist:String(x.artist||'').slice(0,140),key:SHARPS.includes(x.key)||FLATS.includes(x.key)?x.key:'C',bpm:Math.max(30,Math.min(300,Number(x.bpm)||90)),kind:x.kind==='lyrics'?'lyrics':'chords',lyricSections:x.kind==='lyrics'&&window.ChordStageLyrics?window.ChordStageLyrics.normalize(x.lyricSections||[{title:'Lyrics',text:x.chart||''}]):undefined,timeSignature:String(x.timeSignature||'4/4').slice(0,8),composition:x.composition&&window.ChordStageComposer?window.ChordStageComposer.normalize(x.composition):null,chart:String(x.chart||'').slice(0,100000),cues:Array.isArray(x.cues)?x.cues.slice(0,3000).map(c=>({t:safeTime(c.t),chord:String(c.chord||'').slice(0,30)})):[],updatedAt:Date.now()};}
-  async function importBackup(file){if(!file)return;if(file.size>6*1024*1024){toast('Backup too large');return;}try{const json=JSON.parse(await file.text());if(json.format!=='ChordStage'||!Array.isArray(json.songs)||json.songs.length>3000)throw new Error('This is not a valid ChordStage backup.');const valid=json.songs.map(normaliseImported).filter(Boolean);if(!valid.length)throw new Error('No valid songs in backup');const overlap=valid.filter(s=>songs.some(existing=>existing.id===s.id)).length;if(overlap&&!confirm(`${overlap} matching song IDs will be replaced. Continue?`))return;for(const song of valid){await write('songs',song);const i=songs.findIndex(s=>s.id===song.id);if(i>=0)songs[i]=song;else songs.push(song);}selectSong(valid[0].id);toast(`Restored ${valid.length} charts. Audio was not included.`);}catch(e){toast('Restore failed: '+e.message);}finally{$('backupInput').value='';}}
+  async function importBackup(file){
+    if(!file)return;
+    if(file.size>8*1024*1024){toast('Backup too large');return;}
+    try{
+      const json=JSON.parse(await file.text());
+      if(json.format!=='ChordStage'||!Array.isArray(json.songs)||json.songs.length>3000)throw new Error('This is not a valid ChordStage backup.');
+      const valid=json.songs.map(normaliseImported).filter(Boolean);
+      const importedSetlists=window.ChordStageSetlists?.importData(json.setlists||[])||[];
+      if(!valid.length&&!importedSetlists.length)throw new Error('No valid songs or setlists in backup');
+      const overlap=valid.filter(s=>songs.some(existing=>existing.id===s.id)).length;
+      const setlistOverlap=importedSetlists.filter(s=>(window.ChordStageSetlists?.all()||[]).some(old=>old.id===s.id)).length;
+      if((overlap||setlistOverlap)&&!confirm(`${overlap} matching songs and ${setlistOverlap} matching setlists will be replaced. Continue?`))return;
+      for(const song of valid){await write('songs',song);const index=songs.findIndex(s=>s.id===song.id);if(index>=0)songs[index]=song;else songs.push(song);}
+      const setlistCount=await window.ChordStageSetlists?.restore(importedSetlists)||0;
+      if(valid.length)selectSong(valid[0].id);
+      else if(setlistCount)openSetlists();
+      renderLibrary();
+      toast(`Restored ${valid.length} songs and ${setlistCount} setlists. Audio excluded.`);
+    }catch(e){toast('Restore failed: '+e.message);}
+    finally{$('backupInput').value='';}
+  }
   function openEditor(newSong=false){editorId=newSong?null:selected?.id||null;const song=newSong?{title:'',artist:'',key:'C',bpm:90,chart:'',cues:[]}:selected;if(!song)return;$('editorHeading').textContent=newSong?'Add a new song':'Edit song';$('editTitle').value=song.title;$('editArtist').value=song.artist||'';$('editKey').value=song.key||'C';$('editBpm').value=song.bpm||90;$('editChart').value=song.chart||'';$('deleteSongBtn').classList.toggle('hidden',newSong);$('editorDialog').showModal();}
   async function handleSave(e){e.preventDefault();const title=$('editTitle').value.trim();if(!title){$('editTitle').focus();toast('Enter a song title');return;}const original=editorId?songs.find(s=>s.id===editorId):null;const song={id:original?.id||uid(),title,artist:$('editArtist').value.trim(),key:$('editKey').value,bpm:Math.max(30,Math.min(300,Number($('editBpm').value)||90)),chart:$('editChart').value,timeSignature:original?.timeSignature||'4/4',composition:null,cues:original?.cues||[],updatedAt:Date.now()};try{await saveSong(song);$('editorDialog').close();offset=0;localStorage.setItem('cs-selected',song.id);renderSong();if(!original)await loadAudio();toast(original?'Song updated':'Song added to library');}catch(err){toast('Could not save song: '+err.message);}}
   async function deleteCurrentSong(){if(!editorId||!confirm(`Delete “${selected.title}”? This also deletes its attached recording from this device.`))return;try{await write('songs',editorId,true);await write('audio',editorId,true);songs=songs.filter(s=>s.id!==editorId);$('editorDialog').close();selected=null;if(songs.length)selectSong(songs[0].id);else{audio.pause();audio.removeAttribute('src');audio.load();localStorage.removeItem('cs-selected');renderSong();renderLibrary();}toast('Song and attached recording deleted');}catch(e){toast('Could not delete song: '+e.message);}}
   async function stageMode(){setTab('chart');document.body.classList.add('stage-active');let exit=$('stageExit');if(!exit){exit=document.createElement('button');exit.id='stageExit';exit.className='stage-exit';exit.textContent='✕ Exit stage';exit.addEventListener('click',exitStage);document.body.append(exit);}exit.classList.remove('hidden');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){/* fullscreen is optional on mobile browsers */}if(navigator.wakeLock?.request){try{window._csWakeLock=await navigator.wakeLock.request('screen');}catch(e){/* wake lock is optional */}}}
   async function exitStage(){document.body.classList.remove('stage-active');$('stageExit')?.classList.add('hidden');stopScroll();try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}try{await window._csWakeLock?.release();}catch(e){}}
   async function analyze(){if(!audio.src){toast('Attach an audio file in Play Along first');setTab('play');return;}if(!window.ChordStageAnalyzer){toast('The audio analyzer did not load');return;}const run=$('analyzeBtn');run.disabled=true;pendingAnalysis=null;$('analysisResult').classList.add('hidden');$('analysisProgress').classList.remove('hidden');$('analysisProgress').textContent='Decoding and analyzing your recording locally…';try{const result=await window.ChordStageAnalyzer.analyze(audioUrl||audio.src,p=>{$('analysisProgress').textContent=`Estimating harmony… ${Math.round(p*100)}%`;});if(!result.cues.length)throw new Error('No clear harmonic segments found. Try a different recording.');pendingAnalysis=result.cues;$('analysisSummary').textContent=`Found ${result.cues.length} estimated changes over ${formatDuration(result.duration)}. ${result.truncated?'Only the first 12 minutes were analyzed. ':''}These are major/minor triad estimates, not a verified transcription.`;$('analysisResult').classList.remove('hidden');toast('Estimated chords ready for review');}catch(e){toast('Analysis failed: '+e.message);}finally{run.disabled=false;$('analysisProgress').classList.add('hidden');}}
-  function chooseNewSong(){ if(libraryType==='lyrics')window.ChordStageLyrics?.open(null);else openComposerFor(null); }
+  function openSetlists(){
+    setlistsActive=true;stopScroll();audio.pause();
+    $('setlistWorkspace').classList.remove('hidden');
+    $('songWorkspace').classList.add('hidden');
+    $('emptyState').classList.add('hidden');
+    renderLibrary();window.ChordStageSetlists?.renderWorkspace();
+    $('sidebar').classList.remove('open');
+  }
+  function refreshSetlists(){renderLibrary();window.ChordStageSetlists?.renderWorkspace();}
+  function chooseNewSong(){
+    if(setlistsActive)window.ChordStageSetlists?.openEditor();
+    else if(libraryType==='lyrics')window.ChordStageLyrics?.open(null);
+    else openComposerFor(null);
+  }
    function openComposerFor(song){ if(!window.ChordStageComposer){toast('Chord Composer is unavailable');return;} window.ChordStageComposer.open(song); }
    function connectEvents(){for(const key of [...new Set([...SHARPS,...FLATS])]){const option=document.createElement('option');option.value=key;option.textContent=key;$('editKey').append(option);}
     $('libraryChords').addEventListener('click',()=>switchLibrary('chords'));$('libraryLyrics').addEventListener('click',()=>switchLibrary('lyrics'));
+    $('librarySetlists').addEventListener('click',openSetlists);
     $('searchInput').addEventListener('input',renderLibrary);$('newSongBtn').addEventListener('click',chooseNewSong);$('emptyAddBtn').addEventListener('click',chooseNewSong);$('newSongClose').addEventListener('click',()=>$('newSongDialog').close());$('newSongQuick').addEventListener('click',()=>{$('newSongDialog').close();openEditor(true);});$('newSongCompose').addEventListener('click',()=>{$('newSongDialog').close();openComposerFor(null);});$('editSongBtn').addEventListener('click',()=>isLyrics(selected)?window.ChordStageLyrics?.open(selected):selected?.composition?openComposerFor(selected):openEditor(false));$('cancelEditor').addEventListener('click',()=>$('editorDialog').close());$('cancelEditorTop').addEventListener('click',()=>$('editorDialog').close());$('editorForm').addEventListener('submit',handleSave);$('deleteSongBtn').addEventListener('click',deleteCurrentSong);
     $('libraryToggle').addEventListener('click',()=>$('sidebar').classList.add('open'));$('closeSidebar').addEventListener('click',()=>$('sidebar').classList.remove('open'));
     document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>setTab(t.dataset.tab)));$('stageBtn').addEventListener('click',stageMode);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('stage-active'))exitStage();});
@@ -113,6 +160,13 @@
   }
   function updateNetwork(){$('connectionDot').classList.toggle('offline',!navigator.onLine);$('connectionText').textContent=navigator.onLine?'LOCAL FIRST':'OFFLINE READY';}
   async function main(){try{db=await openDB();
+    if(window.ChordStageSetlists)window.ChordStageSetlists.init({
+      read,write,uid,toast,
+      getSongs:()=>songs,
+      openSong:(id)=>{selectSong(id);$('sidebar').classList.remove('open');},
+      refresh:refreshSetlists
+    });
+    if(window.ChordStageSetlists)await window.ChordStageSetlists.load();
     if(window.ChordStageLyrics)window.ChordStageLyrics.init({
       uid,saveSong,toast,
       deleteSong:async id=>{
@@ -122,7 +176,7 @@
         else renderLibrary();
       }
     });
-    if(window.ChordStageComposer)window.ChordStageComposer.init({uid,saveSong,toast,openTextEditor:()=>{if(confirm('Editing as text removes the structured bar editor for this arrangement. Continue?'))openEditor(false);else openComposerFor(selected);},onSaved:async(song)=>{offset=0;localStorage.setItem('cs-selected',song.id);renderSong();await loadAudio();}});connectEvents();songs=await read('songs');if(!songs.length)await seedLibrary();const remembered=localStorage.getItem('cs-selected');libraryType=localStorage.getItem('cs-library-type')==='lyrics'?'lyrics':'chords';selected=songs.find(s=>s.id===remembered)||songs.find(s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s))||songs[0]||null;if(selected)libraryType=isLyrics(selected)?'lyrics':'chords';$('fontLabel').textContent=fontSize;$('chartPaper').style.setProperty('--chart-font',fontSize+'px');$('bpmMode').checked=localStorage.getItem('cs-bpmMode')==='1';$('scrollSpeed').value=localStorage.getItem('cs-scrollSpeed')||30;updateScrollSetting();updateNetwork();renderLibrary();renderSong();setTab('chart');await loadAudio();if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+    if(window.ChordStageComposer)window.ChordStageComposer.init({uid,saveSong,toast,openTextEditor:()=>{if(confirm('Editing as text removes the structured bar editor for this arrangement. Continue?'))openEditor(false);else openComposerFor(selected);},onSaved:async(song)=>{offset=0;localStorage.setItem('cs-selected',song.id);renderSong();await loadAudio();}});connectEvents();songs=await read('songs');if(!songs.length && !(window.ChordStageSetlists?.all().length))await seedLibrary();const remembered=localStorage.getItem('cs-selected');libraryType=localStorage.getItem('cs-library-type')==='lyrics'?'lyrics':'chords';selected=songs.find(s=>s.id===remembered)||songs.find(s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s))||songs[0]||null;if(selected)libraryType=isLyrics(selected)?'lyrics':'chords';$('fontLabel').textContent=fontSize;$('chartPaper').style.setProperty('--chart-font',fontSize+'px');$('bpmMode').checked=localStorage.getItem('cs-bpmMode')==='1';$('scrollSpeed').value=localStorage.getItem('cs-scrollSpeed')||30;updateScrollSetting();updateNetwork();renderLibrary();renderSong();setTab('chart');await loadAudio();if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
       navigator.serviceWorker.addEventListener('controllerchange',()=>{
         if(!sessionStorage.getItem('cs-v9-reloaded')){
           sessionStorage.setItem('cs-v9-reloaded','1');
