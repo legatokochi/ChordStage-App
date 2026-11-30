@@ -1,0 +1,41 @@
+/* Vocalist Lyrics Library — ChordStage */
+.library-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;background:#0d1522;border:1px solid #2d4158;border-radius:11px;margin:0 0 13px}
+.library-switch-button{min-height:38px;border:0;border-radius:8px;background:transparent;color:#acbcd3;font-size:12px;font-weight:850}
+.library-switch-button.active{background:#324a2c;color:var(--accent);box-shadow:inset 0 0 0 1px #638b4e}
+.song-item .song-kind{display:inline-block;margin-top:5px;color:#a3b1c8;font-size:10px;letter-spacing:.4px;text-transform:uppercase;font-weight:750}
+.lyrics-mode #transposeGroup,.lyrics-mode .tabs .tab:not([data-tab="chart"]){display:none}
+.lyrics-mode .tabs .tab[data-tab="chart"]{color:var(--accent);border-bottom-color:var(--accent)}
+.lyrics-mode .chart-paper{white-space:normal;line-height:1.5}
+.lyrics-sheet-section{margin:0 0 34px;max-width:100%}
+.lyrics-sheet-heading{color:var(--accent);font-size:.7em;letter-spacing:1px;text-transform:uppercase;font-weight:850;margin:0 0 15px}
+.lyrics-sheet-text{color:var(--text);font-size:1em;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-weight:550}
+.lyrics-dialog{width:min(880px,97vw);max-height:94dvh;background:#121b2b;border:1px solid #35465d;border-radius:17px;padding:0;color:var(--text);box-shadow:0 24px 110px #000a}
+.lyrics-dialog::backdrop{background:#040811dc}
+.lyrics-form{padding:22px;max-height:94dvh;overflow:auto}
+.lyrics-form-heading{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.lyrics-form-heading h2{font-size:25px;margin:7px 0 20px}
+.lyrics-details{display:grid;grid-template-columns:2fr 1.5fr 1fr;gap:11px;margin-bottom:18px}
+.lyrics-details label,.lyrics-add-row label{display:flex;flex-direction:column;gap:7px;color:#bac9d9;font-weight:750;font-size:12px}
+.lyrics-details input,.lyrics-add-row input,.lyrics-add-row select,.lyrics-section-name,.lyrics-section-textarea,.lyrics-paste-area textarea{width:100%;min-width:0;background:#0b1524;border:1px solid #384e68;color:#edf4ff;border-radius:9px;padding:11px;font:inherit;font-size:13px}
+.lyrics-paste-area{border:1px solid #34455c;background:#152234;border-radius:13px;padding:14px;margin-bottom:23px}
+.lyrics-paste-area strong{color:#e9f1ff;font-size:15px}
+.lyrics-paste-area p{color:#9cabbd;font-size:12px;margin:5px 0 12px;line-height:1.5}
+.lyrics-paste-area textarea{display:block;min-height:105px;resize:vertical;margin-bottom:10px;line-height:1.55;font-size:14px}
+.lyrics-edit-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.lyrics-edit-heading h3{margin:0 0 5px;font-size:18px}
+.lyrics-edit-heading span{font-size:11px;color:#9daec4;margin-right:12px}
+.lyrics-sections{display:grid;gap:12px}
+.lyrics-section-card{border:1px solid #354b66;background:#172435;border-radius:13px;padding:12px}
+.lyrics-section-top{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.lyrics-section-name{font-weight:850;font-size:14px;flex:1;max-width:300px}
+.lyrics-section-actions{display:flex;gap:5px}
+.lyrics-tool{width:35px;height:35px;background:#24364d;color:#e5eefc;border:1px solid #4c5b70;border-radius:8px;cursor:pointer;font-size:18px}
+.lyrics-tool:disabled{opacity:.4}
+.lyrics-remove{color:#ffabb2}
+.lyrics-section-textarea{min-height:132px;resize:vertical;font-size:15px;line-height:1.7;white-space:pre-wrap}
+.lyrics-add-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:17px}
+.lyrics-add-row label{flex:1;min-width:150px}
+.lyrics-add-row #lyricsCustomHeading{flex:1;min-width:160px}
+.lyrics-help{font-size:12px;color:#96a9be;line-height:1.5}
+.lyrics-footer{display:flex;align-items:center;gap:9px;border-top:1px solid #364961;padding-top:15px;margin-top:19px;flex-wrap:wrap}
+@media(max-width:720px){.lyrics-dialog{width:100vw;max-width:100vw;max-height:100dvh;margin:0;border-radius:0}.lyrics-form{max-height:100dvh;padding:14px}.lyrics-details{grid-template-columns:1fr 1fr}.lyrics-details label:first-child{grid-column:1/-1}.lyrics-section-top{flex-wrap:wrap}.lyrics-section-name{max-width:none}.lyrics-section-actions{width:100%;justify-content:flex-end}.lyrics-sheet-section{margin-bottom:26px}.lyrics-sheet-text{line-height:1.65}}
