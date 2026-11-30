@@ -7,7 +7,7 @@
   let api=null, draft=[],editing=null,busy=false,dirty=false;
 
   function heading(name) {
-    return String(name||'Section').replace(/[\r\n<>]/g,' ').trim().slice(0,65)||'Section';
+    return String(name||'Section').replace(/[\r\n<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,65)||'Section';
   }
   function normalize(input) {
     if(!Array.isArray(input))return [];
