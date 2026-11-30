@@ -124,8 +124,8 @@
     });
     if(window.ChordStageComposer)window.ChordStageComposer.init({uid,saveSong,toast,openTextEditor:()=>{if(confirm('Editing as text removes the structured bar editor for this arrangement. Continue?'))openEditor(false);else openComposerFor(selected);},onSaved:async(song)=>{offset=0;localStorage.setItem('cs-selected',song.id);renderSong();await loadAudio();}});connectEvents();songs=await read('songs');if(!songs.length)await seedLibrary();const remembered=localStorage.getItem('cs-selected');libraryType=localStorage.getItem('cs-library-type')==='lyrics'?'lyrics':'chords';selected=songs.find(s=>s.id===remembered)||songs.find(s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s))||songs[0]||null;if(selected)libraryType=isLyrics(selected)?'lyrics':'chords';$('fontLabel').textContent=fontSize;$('chartPaper').style.setProperty('--chart-font',fontSize+'px');$('bpmMode').checked=localStorage.getItem('cs-bpmMode')==='1';$('scrollSpeed').value=localStorage.getItem('cs-scrollSpeed')||30;updateScrollSetting();updateNetwork();renderLibrary();renderSong();setTab('chart');await loadAudio();if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
       navigator.serviceWorker.addEventListener('controllerchange',()=>{
-        if(!sessionStorage.getItem('cs-v8-reloaded')){
-          sessionStorage.setItem('cs-v8-reloaded','1');
+        if(!sessionStorage.getItem('cs-v9-reloaded')){
+          sessionStorage.setItem('cs-v9-reloaded','1');
           location.reload();
         }
       });
