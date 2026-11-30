@@ -226,7 +226,21 @@
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&scrollRunning){stopScroll();toast('Auto-scroll paused while the app was in the background');}});
   }
   function updateNetwork(){$('connectionDot').classList.toggle('offline',!navigator.onLine);$('connectionText').textContent=navigator.onLine?'LOCAL FIRST':'OFFLINE READY';}
+  // Check for updated app files before any IndexedDB operation can block initialization.
+  function registerUpdates(){
+    if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(!sessionStorage.getItem('cs-v11-reloaded')){
+        sessionStorage.setItem('cs-v11-reloaded','1');
+        location.reload();
+      }
+    });
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+      .then(reg=>reg.update().catch(()=>{}))
+      .catch(error=>console.warn('Offline update check failed:',error));
+  }
   async function main(){try{
+    registerUpdates();
     db=await openDB();
     try{await prepareSetlistsStore();}
     catch(error){console.warn('Setlists storage unavailable:',error);}
@@ -237,7 +251,10 @@
       openSong:(id)=>{selectSong(id);$('sidebar').classList.remove('open');},
       refresh:refreshSetlists
     });
-    if(window.ChordStageSetlists)await window.ChordStageSetlists.load();
+    if(window.ChordStageSetlists){
+      try{await window.ChordStageSetlists.load();}
+      catch(error){console.warn('Setlists storage unavailable; song features remain accessible:',error);toast('Setlists storage unavailable. Song library still works.');}
+    }
     if(window.ChordStageLyrics)window.ChordStageLyrics.init({
       uid,saveSong,toast,
       deleteSong:async id=>{
@@ -247,17 +264,7 @@
         else renderLibrary();
       }
     });
-    if(window.ChordStageComposer)window.ChordStageComposer.init({uid,saveSong,toast,openTextEditor:()=>{if(confirm('Editing as text removes the structured bar editor for this arrangement. Continue?'))openEditor(false);else openComposerFor(selected);},onSaved:async(song)=>{offset=0;localStorage.setItem('cs-selected',song.id);renderSong();await loadAudio();}});connectEvents();songs=await read('songs');if(!songs.length && !(window.ChordStageSetlists?.all().length))await seedLibrary();const remembered=localStorage.getItem('cs-selected');libraryType=localStorage.getItem('cs-library-type')==='lyrics'?'lyrics':'chords';selected=songs.find(s=>s.id===remembered)||songs.find(s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s))||songs[0]||null;if(selected)libraryType=isLyrics(selected)?'lyrics':'chords';$('fontLabel').textContent=fontSize;$('chartPaper').style.setProperty('--chart-font',fontSize+'px');$('bpmMode').checked=localStorage.getItem('cs-bpmMode')==='1';$('scrollSpeed').value=localStorage.getItem('cs-scrollSpeed')||30;updateScrollSetting();updateNetwork();renderLibrary();renderSong();setTab('chart');await loadAudio();if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
-      navigator.serviceWorker.addEventListener('controllerchange',()=>{
-        if(!sessionStorage.getItem('cs-v10-reloaded')){
-          sessionStorage.setItem('cs-v10-reloaded','1');
-          location.reload();
-        }
-      });
-      navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
-        reg.update().catch(()=>{});
-      }).catch(()=>{});
-    }}catch(e){console.error(e);document.body.textContent='ChordStage could not open its local database. Check browser storage settings and reload. '+e.message;}}
+    if(window.ChordStageComposer)window.ChordStageComposer.init({uid,saveSong,toast,openTextEditor:()=>{if(confirm('Editing as text removes the structured bar editor for this arrangement. Continue?'))openEditor(false);else openComposerFor(selected);},onSaved:async(song)=>{offset=0;localStorage.setItem('cs-selected',song.id);renderSong();await loadAudio();}});connectEvents();songs=await read('songs');if(!songs.length && !(window.ChordStageSetlists?.all().length))await seedLibrary();const remembered=localStorage.getItem('cs-selected');libraryType=localStorage.getItem('cs-library-type')==='lyrics'?'lyrics':'chords';selected=songs.find(s=>s.id===remembered)||songs.find(s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s))||songs[0]||null;if(selected)libraryType=isLyrics(selected)?'lyrics':'chords';$('fontLabel').textContent=fontSize;$('chartPaper').style.setProperty('--chart-font',fontSize+'px');$('bpmMode').checked=localStorage.getItem('cs-bpmMode')==='1';$('scrollSpeed').value=localStorage.getItem('cs-scrollSpeed')||30;updateScrollSetting();updateNetwork();renderLibrary();renderSong();setTab('chart');await loadAudio();    }catch(e){console.error(e);document.body.textContent='ChordStage could not open its local database. Check browser storage settings and reload. '+e.message;}}
   main();
   // Small pure functions exposed for automated verification.
   window.ChordStageMath={transposeRoot,transposeChord,formatDuration,normOffset};
