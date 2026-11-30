@@ -60,3 +60,6 @@
  .setlist-reorder{gap:3px}
  .setlist-small-btn{width:30px;height:32px}
 }
+
+.setlist-mobile-menu{display:none}
+@media(max-width:960px){.setlist-mobile-menu{display:inline-grid;place-items:center;margin-bottom:12px;color:var(--accent)}}
