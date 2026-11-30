@@ -230,8 +230,8 @@
   function registerUpdates(){
     if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(!sessionStorage.getItem('cs-v12-reloaded')){
-        sessionStorage.setItem('cs-v12-reloaded','1');
+      if(!sessionStorage.getItem('cs-v13-reloaded')){
+        sessionStorage.setItem('cs-v13-reloaded','1');
         location.reload();
       }
     });
