@@ -36,8 +36,29 @@
     }
     return true;
   }
-  function notify(msg){api?.toast?.(msg);}
-  function markDirty(){dirty=true;}
+  function clearMessage(){const el=$('lyricsFormMessage');if(el){el.textContent='';el.classList.add('hidden');}}
+  function notify(msg){
+    const el=$('lyricsFormMessage');
+    if(el){el.textContent=msg;el.classList.remove('hidden');el.scrollIntoView?.({block:'nearest'});}
+    // The regular app toast sits behind <dialog>; keep errors visible inside the editor.
+  }
+  function markDirty(){dirty=true;clearMessage();}
+
+  // Returning a copy lets Save incorporate paste-box contents without requiring
+  // the vocalist to press "Add pasted lyrics" first.
+  function includePendingPaste(sections,pending){
+    const base=normalize(sections);
+    const text=String(pending||'').replace(/\r\n?/g,'\n');
+    if(!text.trim())return {sections:base,error:null};
+    const count=base.reduce((n,part)=>n+part.text.length,0);
+    if(count+text.length>MAX_TEXT)return {sections:base,error:'Lyrics exceed the 100,000-character limit'};
+    if(base.length===1&&!base[0].text.trim())base[0].text=text;
+    else{
+      if(base.length>=MAX_SECTIONS)return {sections:base,error:'Maximum 80 sections reached. Please clear or combine sections before pasting.'};
+      base.push({title:'Pasted Lyrics',text});
+    }
+    return {sections:base,error:null};
+  }
   function button(label,title,handler,className='lyrics-tool'){
     const b=document.createElement('button');b.type='button';b.className=className;b.textContent=label;b.title=title;b.setAttribute('aria-label',title);b.addEventListener('click',handler);return b;
   }
@@ -101,7 +122,7 @@
     notify('Lyrics added. Edit or rearrange the sections as you wish.');
   }
   function open(song=null){
-    editing=song||null;busy=false;dirty=false;
+    editing=song||null;busy=false;dirty=false;clearMessage();
     draft=normalize(song?.lyricSections);
     if(!draft.length)draft=[{title:'Verse 1',text:''}];
     $('lyricsHeading').textContent=song?'Edit lyrics':'Add lyrics song';
@@ -123,7 +144,9 @@
     if(!title){notify('Enter a song title');$('lyricsTitle').focus();return;}
     const bpm=Math.round(Number($('lyricsBpm').value));
     if(!Number.isFinite(bpm)||bpm<30||bpm>300){notify('Tempo must be between 30 and 300 BPM');return;}
-    const sections=normalize(draft);
+    const merged=includePendingPaste(draft,$('lyricsQuickPaste').value);
+    if(merged.error){notify(merged.error);return;}
+    const sections=merged.sections;
     if(!sections.some(s=>s.text.trim())){notify('Enter or paste some lyrics before saving');return;}
     const song={
       id:editing?.id||api.uid(),kind:'lyrics',title:title.slice(0,140),
@@ -132,10 +155,16 @@
       cues:[],updatedAt:Date.now()
     };
     busy=true;$('lyricsSaveBtn').disabled=true;
+    $('lyricsSaveBtn').textContent='Saving…';clearMessage();
     try{
-      await api.saveSong(song);dirty=false;$('lyricsDialog').close();notify(editing?'Lyrics updated':'Lyrics added to your Vocal Library');
-    }catch(e){notify('Could not save lyrics: '+e.message);}
-    finally{busy=false;$('lyricsSaveBtn').disabled=false;}
+      await api.saveSong(song);
+      draft=sections;
+      $('lyricsQuickPaste').value='';
+      dirty=false;
+      $('lyricsDialog').close();
+      api.toast(editing?'Lyrics updated':'Lyrics added to your Vocal Library');
+    }catch(e){notify('Could not save lyrics: '+(e?.message||'Unknown storage error'));}
+    finally{busy=false;$('lyricsSaveBtn').disabled=false;$('lyricsSaveBtn').textContent='Save lyrics song';}
   }
   async function removeSong(){
     if(!editing)return;
@@ -155,10 +184,11 @@
     $('lyricsCancelBtn').addEventListener('click',close);
     $('lyricsDeleteBtn').addEventListener('click',removeSong);
     $('lyricsForm').addEventListener('submit',save);
+    $('lyricsQuickPaste').addEventListener('input',markDirty);
     $('lyricsTitle').addEventListener('input',markDirty);
     $('lyricsArtist').addEventListener('input',markDirty);
     $('lyricsBpm').addEventListener('input',markDirty);
     $('lyricsDialog').addEventListener('cancel',event=>{if(dirty){event.preventDefault();close();}});
   }
-  window.ChordStageLyrics={init,open,normalize,toText,render};
+  window.ChordStageLyrics={init,open,normalize,toText,render,includePendingPaste};
 })();
