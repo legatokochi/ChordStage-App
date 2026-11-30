@@ -28,7 +28,7 @@
 
     <div class="shell">
       <aside class="sidebar" id="sidebar">
-        <div class="sidebar-heading"><div><span class="eyebrow">YOUR REPERTOIRE</span><h2>Song Library <span id="songCount" class="count">0</span></h2></div><button class="icon-button close-sidebar" id="closeSidebar" aria-label="Close library">×</button></div>
+        <div class="sidebar-heading"><div><span class="eyebrow">YOUR REPERTOIRE</span><h2><span id="libraryHeading">Song Library</span> <span id="songCount" class="count">0</span></h2></div><button class="icon-button close-sidebar" id="closeSidebar" aria-label="Close library">×</button></div>
         <div class="library-switch" role="group" aria-label="Choose a song library">
           <button id="libraryChords" type="button" class="library-switch-button active" aria-pressed="true">♫ Chords</button>
           <button id="libraryLyrics" type="button" class="library-switch-button" aria-pressed="false">♬ Lyrics</button>
@@ -43,7 +43,7 @@
       <main class="workspace">
         <section id="setlistWorkspace" class="setlist-workspace hidden" aria-label="Setlist management">
           <div class="setlist-header">
-            <div><span class="eyebrow">PLAN YOUR PERFORMANCE</span><h1>Setlists</h1><p>Create running orders from your chord and lyric libraries.</p></div>
+            <div><button id="setlistLibraryToggle" type="button" class="setlist-mobile-menu icon-button" aria-label="Open library navigation">☰</button><span class="eyebrow">PLAN YOUR PERFORMANCE</span><h1>Setlists</h1><p>Create running orders from your chord and lyric libraries.</p></div>
             <button id="setlistAddNewBtn" type="button" class="button button-primary">＋ New setlist</button>
           </div>
           <div id="setlistWelcome" class="setlist-welcome">
