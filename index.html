@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d111d">
   <meta name="description" content="An offline-first chord book for rehearsals and live stages.">
-  <link rel="manifest" href="./manifest.webmanifest?v=8">
+  <link rel="manifest" href="./manifest.webmanifest?v=9">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=8">
-  <link rel="stylesheet" href="./composer.css?v=8">
-  <link rel="stylesheet" href="./lyrics.css?v=8">
+  <link rel="stylesheet" href="./styles.css?v=9">
+  <link rel="stylesheet" href="./composer.css?v=9">
+  <link rel="stylesheet" href="./lyrics.css?v=9">
   <title>ChordStage — Your set. Your sound.</title>
 </head>
 <body>
@@ -223,6 +223,7 @@
         <button type="button" id="lyricsAddSectionBtn" class="button button-secondary">＋ Add section</button>
       </div>
       <p class="lyrics-help">Move sections ↑ / ↓, duplicate a chorus, or change section headings. Line breaks stay intact. The singer's Stage View supports large text and auto-scroll.</p>
+      <p id="lyricsFormMessage" class="lyrics-form-message hidden" role="alert" aria-live="assertive"></p>
       <div class="lyrics-footer">
         <button id="lyricsDeleteBtn" type="button" class="button button-danger hidden">Delete song</button>
         <div class="dialog-spacer"></div>
@@ -231,11 +232,11 @@
       </div>
     </form>
   </dialog>
-  <script src="./chord-sound.js?v=8" defer></script>
-  <script src="./composer.js?v=8" defer></script>
-  <script src="./analysis.js?v=8" defer></script>
-  <script src="./chart-notation.js?v=8" defer></script>
+  <script src="./chord-sound.js?v=9" defer></script>
+  <script src="./composer.js?v=9" defer></script>
+  <script src="./analysis.js?v=9" defer></script>
+  <script src="./chart-notation.js?v=9" defer></script>
   <script src="./lyrics.js?v=8" defer></script>
-  <script src="./app.js?v=8" defer></script>
+  <script src="./app.js?v=9" defer></script>
 </body>
 </html>
