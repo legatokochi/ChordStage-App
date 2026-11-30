@@ -110,3 +110,19 @@ Vanilla HTML + CSS + JavaScript, IndexedDB, Web Audio API, Service Worker and We
 4. Export/import playable setlists and make multi-device backups safer.
 
 License: currently no license is granted to reuse or redistribute this code beyond rights of the repository owner.
+
+## Setlists (v0.10)
+
+The **Setlists** option appears directly underneath the Chords and Lyrics library buttons. Create as many named setlists as you need (up to 500 locally), add optional details (event, venue, performance notes), and choose songs from both existing libraries.
+
+- Search available songs by name or artist, or filter the picker to **All songs**, **Chords**, or **Lyrics**.
+- Tap **+ Add** to put a song into the current setlist. Each tap appends it; repeated song entries are allowed for encores and reprises.
+- Move entries up/down, or remove them without deleting the original song. Edit, rename or delete the setlist later.
+- Open a setlist to see its numbered playing order and open any saved song in its normal Chord Sheet or Lyrics reader.
+- If a song is absent from this device or was deleted, the setlist displays an **Unavailable song** placeholder instead of crashing.
+- Setlists use a separate `setlists` IndexedDB store (database schema upgraded to version 2 without clearing songs/audio).
+- Export Backup includes songs, lyric sections and setlists. Restore merges them by ID and warns before replacing matching items. Recordings are excluded.
+
+**Important:** Setlists are stored locally on each device and are **not automatically synced** between devices. Use Export Backup and Restore to transfer them. Do not clear browser site storage without exporting a backup.
+
+Testing: `node tests/setlists.test.cjs`; test device interaction, searching, reordering and restoring before using a setlist during a performance.
