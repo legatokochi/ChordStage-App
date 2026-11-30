@@ -18,3 +18,7 @@
 .structured-chart .notation-bar{gap:.9em;margin-right:1.35em}
 .structured-chart .notation-line{column-gap:.15em;row-gap:.3em}
 @media(max-width:720px){.structured-chart .notation-bar{gap:.64em;margin-right:.95em}}
+
+/* v12 startup diagnostic, visible even before storage has opened */
+.app-load-status{margin:0;padding:5px 24px;background:#172438;color:#b8c9de;font-size:11px;letter-spacing:.2px;min-height:25px}
+@media(max-width:720px){.app-load-status{padding:5px 12px}}
