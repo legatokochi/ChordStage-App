@@ -127,7 +127,7 @@
     else{stopScroll();audio.pause();selected=null;renderLibrary();renderSong();}
     renderLibrary();
   }
-  function selectSong(id){const s=songs.find(song=>song.id===id);if(!s)return;setlistsActive=false;$('setlistWorkspace').classList.add('hidden');stopScroll();audio.pause();selected=s;libraryType=isLyrics(s)?'lyrics':'chords';localStorage.setItem('cs-library-type',libraryType);offset=0;pendingAnalysis=null;localStorage.setItem('cs-selected',id);renderLibrary();renderSong();loadAudio();}
+  function selectSong(id){const s=songs.find(song=>song.id===id);if(!s)return;setlistsActive=false;$('setlistWorkspace').classList.add('hidden');stopScroll();audio.pause();selected=s;libraryType=isLyrics(s)?'lyrics':'chords';localStorage.setItem('cs-library-type',libraryType);offset=0;pendingAnalysis=null;localStorage.setItem('cs-selected',id);renderLibrary();renderSong();loadAudio();if(keepScreenAwake&&document.body.classList.contains('stage-active'))requestScreenWakeLock();}
   function lineElement(line){const row=document.createElement('div');row.className='chart-line';if(!line.trim()){row.textContent='\u00a0';return row;}const re=/\[([^\]]+)\]/g;let matches=[...line.matchAll(re)];if(!matches.length){row.classList.add(/^\s*(intro|verse|chorus|bridge|outro|interlude|pre-chorus|solo|instrumental|ending|refrain)[\w\s-]*:/i.test(line)?'section-line':'plain-line');row.textContent=line;return row;}let first=matches[0].index;if(first>0)row.append(document.createTextNode(line.slice(0,first)));for(let i=0;i<matches.length;i++){const match=matches[i],end=match.index+match[0].length,next=matches[i+1]?.index??line.length;const pair=document.createElement('span');pair.className='chord-pair';const chord=document.createElement('span');chord.className='chord-label';chord.textContent=transposeChord(match[1],offset);const lyric=document.createElement('span');lyric.className='lyric-text';lyric.textContent=line.slice(end,next)||'\u00a0';pair.append(chord,lyric);row.append(pair);}return row;}
   function renderChart(){const paper=$('chartPaper');paper.replaceChildren();paper.style.setProperty('--chart-font',fontSize+'px');
     const lyrics=isLyrics(selected);
@@ -190,26 +190,26 @@
   function openEditor(newSong=false){editorId=newSong?null:selected?.id||null;const song=newSong?{title:'',artist:'',key:'C',bpm:90,chart:'',cues:[]}:selected;if(!song)return;$('editorHeading').textContent=newSong?'Add a new song':'Edit song';$('editTitle').value=song.title;$('editArtist').value=song.artist||'';$('editKey').value=song.key||'C';$('editBpm').value=song.bpm||90;$('editChart').value=song.chart||'';$('deleteSongBtn').classList.toggle('hidden',newSong);$('editorDialog').showModal();}
   async function handleSave(e){e.preventDefault();const title=$('editTitle').value.trim();if(!title){$('editTitle').focus();toast('Enter a song title');return;}const original=editorId?songs.find(s=>s.id===editorId):null;const song={id:original?.id||uid(),title,artist:$('editArtist').value.trim(),key:$('editKey').value,bpm:Math.max(30,Math.min(300,Number($('editBpm').value)||90)),chart:$('editChart').value,timeSignature:original?.timeSignature||'4/4',composition:null,cues:original?.cues||[],updatedAt:Date.now()};try{await saveSong(song);$('editorDialog').close();offset=0;localStorage.setItem('cs-selected',song.id);renderSong();if(!original)await loadAudio();toast(original?'Song updated':'Song added to library');}catch(err){toast('Could not save song: '+err.message);}}
   async function deleteCurrentSong(){if(!editorId||!confirm(`Delete “${selected.title}”? This also deletes its attached recording from this device.`))return;try{await write('songs',editorId,true);await write('audio',editorId,true);songs=songs.filter(s=>s.id!==editorId);$('editorDialog').close();selected=null;if(songs.length)selectSong(songs[0].id);else{audio.pause();audio.removeAttribute('src');audio.load();localStorage.removeItem('cs-selected');renderSong();renderLibrary();}toast('Song and attached recording deleted');}catch(e){toast('Could not delete song: '+e.message);}}
-  let keepScreenAwake=false;
+  let keepScreenAwake=localStorage.getItem('cs-keep-screen-awake')==='1';
   async function requestScreenWakeLock(){
     if(!keepScreenAwake||!document.body.classList.contains('stage-active')||document.visibilityState==='hidden')return;
     if(!('wakeLock' in navigator)){toast('Screen wake lock is not supported by this browser');updateWakeButton();return;}
     try{
       if(window._csWakeLock&&!window._csWakeLock.released)return;
       window._csWakeLock=await navigator.wakeLock.request('screen');
-      window._csWakeLock.addEventListener('release',()=>{window._csWakeLock=null;updateWakeButton();});
+      window._csWakeLock.addEventListener('release',()=>{window._csWakeLock=null;updateWakeButton();if(keepScreenAwake&&document.body.classList.contains('stage-active')&&document.visibilityState!=='hidden')requestScreenWakeLock();});
       updateWakeButton();
     }catch(e){window._csWakeLock=null;toast('Could not keep the screen awake. Check browser or battery settings.');updateWakeButton();}
   }
   function updateWakeButton(){
     const button=$('stageWakeToggle');if(!button)return;
-    const active=Boolean(keepScreenAwake&&window._csWakeLock&&!window._csWakeLock.released);
-    button.textContent=active?'☀ Screen awake: ON':'☀ Keep screen awake: OFF';
-    button.classList.toggle('is-awake',active);
+    button.textContent=keepScreenAwake?'☀ Screen awake: ON':'☀ Keep screen awake: OFF';
+    button.classList.toggle('is-awake',keepScreenAwake);
     button.setAttribute('aria-pressed',String(keepScreenAwake));
   }
   async function toggleScreenAwake(){
     keepScreenAwake=!keepScreenAwake;
+    localStorage.setItem('cs-keep-screen-awake',keepScreenAwake?'1':'0');
     if(keepScreenAwake)await requestScreenWakeLock();
     else{try{await window._csWakeLock?.release();}catch(e){}window._csWakeLock=null;updateWakeButton();}
   }
@@ -226,7 +226,7 @@
   }
   async function exitStage(){
     document.body.classList.remove('stage-active');$('stageExit')?.classList.add('hidden');$('stageWakeToggle')?.classList.add('hidden');
-    stopScroll();keepScreenAwake=false;
+    stopScroll();
     try{await window._csWakeLock?.release();}catch(e){}window._csWakeLock=null;
     try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}
   }
