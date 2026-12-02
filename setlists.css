@@ -63,3 +63,13 @@
 
 .setlist-mobile-menu{display:none}
 @media(max-width:960px){.setlist-mobile-menu{display:inline-grid;place-items:center;margin-bottom:12px;color:var(--accent)}}
+
+/* Drag-to-reorder setlist songs */
+.setlist-title-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.setlist-rearrange-active{background:#263c2b!important;border-color:#789d5b!important;color:var(--accent)!important}
+.setlist-songs.is-rearranging .setlist-song-row{touch-action:pan-y}
+.setlist-songs.is-rearranging .setlist-song-row{border-style:dashed}
+.setlist-song-row.is-dragging{opacity:.42;border-color:var(--accent);background:#263c2b}
+.setlist-drag-handle{flex:0 0 42px;width:42px;height:42px;border:1px solid #52647d;border-radius:9px;background:#25344a;color:var(--accent);font-size:25px;line-height:1;cursor:grab;touch-action:none}
+.setlist-drag-handle:active{cursor:grabbing}
+@media(max-width:680px){.setlist-title-actions{width:100%}.setlist-title-actions .button{flex:1}.setlist-drag-handle{width:39px;flex-basis:39px}}
