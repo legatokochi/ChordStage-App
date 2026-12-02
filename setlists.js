@@ -3,7 +3,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const MAX_SETLISTS=500, MAX_ENTRIES=300;
-  let api=null, setlists=[], selectedId=null, editingId=null, draftIds=[], busy=false, search='', filter='all';
+  let api=null, setlists=[], selectedId=null, editingId=null, draftIds=[], busy=false, search='', filter='all', rearranging=false, dragRow=null, dragPointerId=null;
   const safe = (v,max) => String(v ?? '').trim().slice(0,max);
 
   function normalizeSetlist(input){
@@ -51,22 +51,64 @@
     $('setlistTitle').textContent=s.name;
     $('setlistDetails').textContent=s.details||'No details added';
     $('setlistSongCount').textContent=s.songIds.length+' '+(s.songIds.length===1?'song':'songs');
-    const host=$('setlistSongs');host.replaceChildren();
+    const arrangeBtn=$('setlistRearrangeBtn');
+    arrangeBtn.textContent=rearranging?'✓ Done rearranging':'↕ Rearrange';
+    arrangeBtn.classList.toggle('is-active',rearranging);
+    arrangeBtn.setAttribute('aria-pressed',String(rearranging));
+    const host=$('setlistSongs');host.classList.toggle('is-rearranging',rearranging);host.replaceChildren();
     if(!s.songIds.length)host.append(text('p','setlist-empty-note','No songs added. Tap Edit setlist to find songs.'));
     s.songIds.forEach((id,i)=>{
       const song=songById(id);
-      const row=document.createElement('div');row.className='setlist-song-row';
+      const row=document.createElement('div');row.className='setlist-song-row';row.dataset.songId=id;
       const left=document.createElement('div');left.className='setlist-song-main';
       left.append(text('span','setlist-song-number',String(i+1).padStart(2,'0')));
       const info=document.createElement('div');info.className='setlist-song-info';
       info.append(text('strong','',song?.title||'Unavailable song'));
       info.append(text('small','',song?(song.artist||'Unknown artist')+' · '+(song.kind==='lyrics'?'Lyrics':'Chords'):'This song was deleted or is not on this device'));
       left.append(info);row.append(left);
+      if(rearranging){
+        const handle=button('⠿','setlist-drag-handle',()=>{},'Drag to change playing order');
+        handle.setAttribute('aria-label','Drag to move '+(song?.title||'song'));
+        handle.addEventListener('pointerdown',startDrag);
+        row.append(handle);
+      }
       const openBtn=button('Open','button button-secondary',()=>{if(song)api.openSong(song.id,s.id);},'Open song in the ChordStage reader');
       if(!song)openBtn.disabled=true;
       row.append(openBtn);host.append(row);
     });
   }
+  function startDrag(event){
+    if(!rearranging||event.button!==0)return;
+    const row=event.currentTarget.closest('.setlist-song-row');if(!row)return;
+    event.preventDefault();dragRow=row;dragPointerId=event.pointerId;
+    row.classList.add('is-dragging');
+    try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
+    document.addEventListener('pointermove',moveDrag,{passive:false});
+    document.addEventListener('pointerup',endDrag,{once:true});
+    document.addEventListener('pointercancel',endDrag,{once:true});
+  }
+  function moveDrag(event){
+    if(!dragRow||event.pointerId!==dragPointerId)return;
+    event.preventDefault();
+    const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.setlist-song-row');
+    if(!target||target===dragRow||target.parentElement!==dragRow.parentElement)return;
+    const rect=target.getBoundingClientRect();
+    const before=event.clientY<rect.top+rect.height/2;
+    target.parentElement.insertBefore(dragRow,before?target:target.nextSibling);
+  }
+  async function endDrag(event){
+    if(!dragRow||event.pointerId!==dragPointerId)return;
+    document.removeEventListener('pointermove',moveDrag);
+    dragRow.classList.remove('is-dragging');dragRow=null;dragPointerId=null;
+    const s=current();if(!s)return;
+    const order=[...$('setlistSongs').querySelectorAll('.setlist-song-row')].map(row=>row.dataset.songId);
+    if(order.length!==s.songIds.length||order.every((id,i)=>id===s.songIds[i]))return;
+    s.songIds=order;s.updatedAt=Date.now();
+    try{await api.write('setlists',s);api.toast('Playing order saved');}
+    catch(err){api.toast('Could not save the new order: '+(err?.message||'Storage error'));}
+    renderWorkspace();
+  }
+  function toggleRearrange(){rearranging=!rearranging;renderWorkspace();}
   function renderPicker(){
     const list=$('setlistSongPicker');list.replaceChildren();
     const needle=search.trim().toLocaleLowerCase();
@@ -160,7 +202,7 @@
   }
   function open(id){
     if(!setlists.some(s=>s.id===id))return;
-    selectedId=id;api.refresh();$('sidebar').classList.remove('open');
+    selectedId=id;rearranging=false;api.refresh();$('sidebar').classList.remove('open');
   }
   function importData(items){
     if(!Array.isArray(items))return [];
@@ -182,6 +224,7 @@
     $('setlistAddNewBtn').addEventListener('click',()=>openEditor());
     $('setlistWelcomeCreate').addEventListener('click',()=>openEditor());
     $('setlistEditBtn').addEventListener('click',()=>openEditor(selectedId));
+    $('setlistRearrangeBtn').addEventListener('click',toggleRearrange);
     $('setlistAddSongsBtn').addEventListener('click',()=>openEditor(selectedId));
     $('setlistDialogClose').addEventListener('click',()=>$('setlistDialog').close());
     $('setlistCancelBtn').addEventListener('click',()=>$('setlistDialog').close());
