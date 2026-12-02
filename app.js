@@ -193,7 +193,7 @@
   let keepScreenAwake=false;
   async function requestScreenWakeLock(){
     if(!keepScreenAwake||!document.body.classList.contains('stage-active')||document.visibilityState==='hidden')return;
-    if(!('wakeLock' in navigator)){toast('Screen wake lock is not supported by this browser');keepScreenAwake=false;updateWakeButton();return;}
+    if(!('wakeLock' in navigator)){toast('Screen wake lock is not supported by this browser');updateWakeButton();return;}
     try{
       if(window._csWakeLock&&!window._csWakeLock.released)return;
       window._csWakeLock=await navigator.wakeLock.request('screen');
