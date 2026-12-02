@@ -22,3 +22,7 @@
 /* v12 startup diagnostic, visible even before storage has opened */
 .app-load-status{margin:0;padding:5px 24px;background:#172438;color:#b8c9de;font-size:11px;letter-spacing:.2px;min-height:25px}
 @media(max-width:720px){.app-load-status{padding:5px 12px}}
+
+/* v14: manual Stage View screen-awake control */
+.stage-wake-toggle{position:fixed;right:14px;top:58px;z-index:21;border:1px solid #52647b;background:#1b293d;color:#dce7f6;border-radius:10px;padding:8px 12px;font-weight:800;font-size:12px;min-height:36px}.stage-wake-toggle.is-awake{border-color:#789e54;background:#263d29;color:#c9f59b}
+@media(max-width:720px){.stage-wake-toggle{top:56px;right:12px;max-width:calc(100vw - 24px);font-size:11px}}
