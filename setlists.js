@@ -60,6 +60,7 @@
     s.songIds.forEach((id,i)=>{
       const song=songById(id);
       const row=document.createElement('div');row.className='setlist-song-row';row.dataset.songId=id;
+      if(rearranging)row.style.setProperty('--reorder-index',i);
       const left=document.createElement('div');left.className='setlist-song-main';
       left.append(text('span','setlist-song-number',String(i+1).padStart(2,'0')));
       const info=document.createElement('div');info.className='setlist-song-info';
@@ -69,8 +70,8 @@
       if(rearranging){
         const handle=button('⠿','setlist-drag-handle',()=>{},'Drag to change playing order');
         handle.setAttribute('aria-label','Drag to move '+(song?.title||'song'));
-        handle.addEventListener('pointerdown',startDrag);
         row.append(handle);
+        row.addEventListener('pointerdown',startDrag);
       }
       const openBtn=button('Open','button button-secondary',()=>{if(song)api.openSong(song.id,s.id);},'Open song in the ChordStage reader');
       if(!song)openBtn.disabled=true;
@@ -79,10 +80,11 @@
   }
   function startDrag(event){
     if(!rearranging||event.button!==0)return;
+    if(event.target.closest('button')&&!event.target.closest('.setlist-drag-handle'))return;
     const row=event.currentTarget.closest('.setlist-song-row');if(!row)return;
     event.preventDefault();dragRow=row;dragPointerId=event.pointerId;
     row.classList.add('is-dragging');
-    try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
+    try{row.setPointerCapture(event.pointerId);}catch{}
     document.addEventListener('pointermove',moveDrag,{passive:false});
     document.addEventListener('pointerup',endDrag,{once:true});
     document.addEventListener('pointercancel',endDrag,{once:true});
@@ -92,9 +94,20 @@
     event.preventDefault();
     const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.setlist-song-row');
     if(!target||target===dragRow||target.parentElement!==dragRow.parentElement)return;
+    const host=target.parentElement;
+    const siblings=[...host.querySelectorAll('.setlist-song-row')];
+    const beforeRects=new Map(siblings.filter(row=>row!==dragRow).map(row=>[row,row.getBoundingClientRect()]));
     const rect=target.getBoundingClientRect();
     const before=event.clientY<rect.top+rect.height/2;
-    target.parentElement.insertBefore(dragRow,before?target:target.nextSibling);
+    host.insertBefore(dragRow,before?target:target.nextSibling);
+    for(const row of siblings){
+      if(row===dragRow)continue;
+      const old=beforeRects.get(row),next=row.getBoundingClientRect();
+      const dy=old.top-next.top;
+      if(Math.abs(dy)<1)continue;
+      row.style.transition='none';row.style.transform=`translateY(${dy}px)`;
+      requestAnimationFrame(()=>{row.style.transition='transform 190ms cubic-bezier(.2,.8,.2,1)';row.style.transform='';});
+    }
   }
   async function endDrag(event){
     if(!dragRow||event.pointerId!==dragPointerId)return;
