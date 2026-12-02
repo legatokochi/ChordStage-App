@@ -190,8 +190,46 @@
   function openEditor(newSong=false){editorId=newSong?null:selected?.id||null;const song=newSong?{title:'',artist:'',key:'C',bpm:90,chart:'',cues:[]}:selected;if(!song)return;$('editorHeading').textContent=newSong?'Add a new song':'Edit song';$('editTitle').value=song.title;$('editArtist').value=song.artist||'';$('editKey').value=song.key||'C';$('editBpm').value=song.bpm||90;$('editChart').value=song.chart||'';$('deleteSongBtn').classList.toggle('hidden',newSong);$('editorDialog').showModal();}
   async function handleSave(e){e.preventDefault();const title=$('editTitle').value.trim();if(!title){$('editTitle').focus();toast('Enter a song title');return;}const original=editorId?songs.find(s=>s.id===editorId):null;const song={id:original?.id||uid(),title,artist:$('editArtist').value.trim(),key:$('editKey').value,bpm:Math.max(30,Math.min(300,Number($('editBpm').value)||90)),chart:$('editChart').value,timeSignature:original?.timeSignature||'4/4',composition:null,cues:original?.cues||[],updatedAt:Date.now()};try{await saveSong(song);$('editorDialog').close();offset=0;localStorage.setItem('cs-selected',song.id);renderSong();if(!original)await loadAudio();toast(original?'Song updated':'Song added to library');}catch(err){toast('Could not save song: '+err.message);}}
   async function deleteCurrentSong(){if(!editorId||!confirm(`Delete “${selected.title}”? This also deletes its attached recording from this device.`))return;try{await write('songs',editorId,true);await write('audio',editorId,true);songs=songs.filter(s=>s.id!==editorId);$('editorDialog').close();selected=null;if(songs.length)selectSong(songs[0].id);else{audio.pause();audio.removeAttribute('src');audio.load();localStorage.removeItem('cs-selected');renderSong();renderLibrary();}toast('Song and attached recording deleted');}catch(e){toast('Could not delete song: '+e.message);}}
-  async function stageMode(){setTab('chart');document.body.classList.add('stage-active');let exit=$('stageExit');if(!exit){exit=document.createElement('button');exit.id='stageExit';exit.className='stage-exit';exit.textContent='✕ Exit stage';exit.addEventListener('click',exitStage);document.body.append(exit);}exit.classList.remove('hidden');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){/* fullscreen is optional on mobile browsers */}if(navigator.wakeLock?.request){try{window._csWakeLock=await navigator.wakeLock.request('screen');}catch(e){/* wake lock is optional */}}}
-  async function exitStage(){document.body.classList.remove('stage-active');$('stageExit')?.classList.add('hidden');stopScroll();try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}try{await window._csWakeLock?.release();}catch(e){}}
+  let keepScreenAwake=false;
+  async function requestScreenWakeLock(){
+    if(!keepScreenAwake||!document.body.classList.contains('stage-active')||document.visibilityState==='hidden')return;
+    if(!('wakeLock' in navigator)){toast('Screen wake lock is not supported by this browser');keepScreenAwake=false;updateWakeButton();return;}
+    try{
+      if(window._csWakeLock&&!window._csWakeLock.released)return;
+      window._csWakeLock=await navigator.wakeLock.request('screen');
+      window._csWakeLock.addEventListener('release',()=>{window._csWakeLock=null;updateWakeButton();});
+      updateWakeButton();
+    }catch(e){window._csWakeLock=null;toast('Could not keep the screen awake. Check browser or battery settings.');updateWakeButton();}
+  }
+  function updateWakeButton(){
+    const button=$('stageWakeToggle');if(!button)return;
+    const active=Boolean(keepScreenAwake&&window._csWakeLock&&!window._csWakeLock.released);
+    button.textContent=active?'☀ Screen awake: ON':'☀ Keep screen awake: OFF';
+    button.classList.toggle('is-awake',active);
+    button.setAttribute('aria-pressed',String(keepScreenAwake));
+  }
+  async function toggleScreenAwake(){
+    keepScreenAwake=!keepScreenAwake;
+    if(keepScreenAwake)await requestScreenWakeLock();
+    else{try{await window._csWakeLock?.release();}catch(e){}window._csWakeLock=null;updateWakeButton();}
+  }
+  async function stageMode(){
+    setTab('chart');document.body.classList.add('stage-active');
+    let exit=$('stageExit');
+    if(!exit){exit=document.createElement('button');exit.id='stageExit';exit.className='stage-exit';exit.textContent='✕ Exit stage';exit.addEventListener('click',exitStage);document.body.append(exit);}
+    exit.classList.remove('hidden');
+    let wake=$('stageWakeToggle');
+    if(!wake){wake=document.createElement('button');wake.id='stageWakeToggle';wake.type='button';wake.className='stage-wake-toggle';wake.addEventListener('click',toggleScreenAwake);document.body.append(wake);}
+    wake.classList.remove('hidden');updateWakeButton();
+    try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){/* fullscreen is optional on mobile browsers */}
+    if(keepScreenAwake)await requestScreenWakeLock();
+  }
+  async function exitStage(){
+    document.body.classList.remove('stage-active');$('stageExit')?.classList.add('hidden');$('stageWakeToggle')?.classList.add('hidden');
+    stopScroll();keepScreenAwake=false;
+    try{await window._csWakeLock?.release();}catch(e){}window._csWakeLock=null;
+    try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}
+  }
   async function analyze(){if(!audio.src){toast('Attach an audio file in Play Along first');setTab('play');return;}if(!window.ChordStageAnalyzer){toast('The audio analyzer did not load');return;}const run=$('analyzeBtn');run.disabled=true;pendingAnalysis=null;$('analysisResult').classList.add('hidden');$('analysisProgress').classList.remove('hidden');$('analysisProgress').textContent='Decoding and analyzing your recording locally…';try{const result=await window.ChordStageAnalyzer.analyze(audioUrl||audio.src,p=>{$('analysisProgress').textContent=`Estimating harmony… ${Math.round(p*100)}%`;});if(!result.cues.length)throw new Error('No clear harmonic segments found. Try a different recording.');pendingAnalysis=result.cues;$('analysisSummary').textContent=`Found ${result.cues.length} estimated changes over ${formatDuration(result.duration)}. ${result.truncated?'Only the first 12 minutes were analyzed. ':''}These are major/minor triad estimates, not a verified transcription.`;$('analysisResult').classList.remove('hidden');toast('Estimated chords ready for review');}catch(e){toast('Analysis failed: '+e.message);}finally{run.disabled=false;$('analysisProgress').classList.add('hidden');}}
   function openSetlists(){
     setlistsActive=true;$('searchInput').value='';stopScroll();audio.pause();
@@ -223,7 +261,7 @@
     $('analyzeBtn').addEventListener('click',analyze);$('applyAnalysisBtn').addEventListener('click',async()=>{if(!pendingAnalysis||!selected)return;if(selected.cues?.length&&!confirm('Replace existing chord timings with estimated changes?'))return;selected.cues=pendingAnalysis.map(c=>({...c}));try{await saveSong(selected);pendingAnalysis=null;setTab('timings');toast('Draft chord timings saved. Review them carefully.');}catch(e){toast(e.message);}});$('editLyricsBtn').addEventListener('click',()=>selected?.composition?openComposerFor(selected):openEditor(false));
     $('exportBtn').addEventListener('click',exportBackup);$('backupInput').addEventListener('change',e=>importBackup(e.target.files?.[0]));
     window.addEventListener('online',updateNetwork);window.addEventListener('offline',updateNetwork);window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('installBtn').classList.remove('hidden');});$('installBtn').addEventListener('click',async()=>{if(!installEvent)return;installEvent.prompt();await installEvent.userChoice;installEvent=null;$('installBtn').classList.add('hidden');});window.addEventListener('appinstalled',()=>toast('ChordStage installed!'));
-    document.addEventListener('visibilitychange',()=>{if(document.hidden&&scrollRunning){stopScroll();toast('Auto-scroll paused while the app was in the background');}});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&scrollRunning){stopScroll();toast('Auto-scroll paused while the app was in the background');}else if(!document.hidden&&keepScreenAwake&&document.body.classList.contains('stage-active')){requestScreenWakeLock();}});
   }
   function updateNetwork(){$('connectionDot').classList.toggle('offline',!navigator.onLine);$('connectionText').textContent=navigator.onLine?'LOCAL FIRST':'OFFLINE READY';}
   // Check for updated app files before any IndexedDB operation can block initialization.
