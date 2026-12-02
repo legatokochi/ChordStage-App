@@ -53,7 +53,7 @@
     $('setlistSongCount').textContent=s.songIds.length+' '+(s.songIds.length===1?'song':'songs');
     const arrangeBtn=$('setlistRearrangeBtn');
     arrangeBtn.textContent=rearranging?'✓ Done rearranging':'↕ Rearrange';
-    arrangeBtn.classList.toggle('is-active',rearranging);
+    arrangeBtn.classList.toggle('setlist-rearrange-active',rearranging);
     arrangeBtn.setAttribute('aria-pressed',String(rearranging));
     const host=$('setlistSongs');host.classList.toggle('is-rearranging',rearranging);host.replaceChildren();
     if(!s.songIds.length)host.append(text('p','setlist-empty-note','No songs added. Tap Edit setlist to find songs.'));
