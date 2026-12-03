@@ -3,7 +3,11 @@
 (() => {
   const $ = id => document.getElementById(id);
   const MAX_SETLISTS=500, MAX_ENTRIES=300;
-  let api=null, setlists=[], selectedId=null, editingId=null, draftIds=[], busy=false, search='', filter='all', rearranging=false, dragRow=null, dragPointerId=null;
+  let api=null, setlists=[], selectedId=null, editingId=null, draftIds=[], busy=false, search='', filter='all', listLanguage='', listPace='', pickerLanguage='', pickerPace='', rearranging=false, dragRow=null, dragPointerId=null;
+  const LANGUAGES=['English','Hindi','Tamil','Telugu','Kannada','Malayalam','Other'];
+  const PACES=['Slow','Medium','Fast'];
+  function songTags(song){const t=song?.tags&&typeof song.tags==='object'?song.tags:{};return {language:LANGUAGES.includes(t.language)?t.language:'',pace:PACES.includes(t.pace)?t.pace:''};}
+  function fillTagSelect(select,values,placeholder,selected){select.replaceChildren();const all=document.createElement('option');all.value='';all.textContent=placeholder;select.append(all);for(const value of values){const o=document.createElement('option');o.value=value;o.textContent=value;select.append(o);}select.value=selected||'';}
   const safe = (v,max) => String(v ?? '').trim().slice(0,max);
 
   function normalizeSetlist(input){
@@ -51,14 +55,22 @@
     $('setlistTitle').textContent=s.name;
     $('setlistDetails').textContent=s.details||'No details added';
     $('setlistSongCount').textContent=s.songIds.length+' '+(s.songIds.length===1?'song':'songs');
+    const languageSelect=$('setlistFilterLanguage'),paceSelect=$('setlistFilterPace');
+    fillTagSelect(languageSelect,LANGUAGES,'All languages',listLanguage);
+    fillTagSelect(paceSelect,PACES,'All paces',listPace);
+    const hasListFilter=!!(listLanguage||listPace);
+    if(hasListFilter)rearranging=false;
     const arrangeBtn=$('setlistRearrangeBtn');
+    arrangeBtn.disabled=hasListFilter;
+    arrangeBtn.title=hasListFilter?'Clear filters to rearrange the full setlist':'Rearrange songs';
     arrangeBtn.textContent=rearranging?'✓ Done rearranging':'↕ Rearrange';
     arrangeBtn.classList.toggle('setlist-rearrange-active',rearranging);
     arrangeBtn.setAttribute('aria-pressed',String(rearranging));
     const host=$('setlistSongs');host.classList.toggle('is-rearranging',rearranging);host.replaceChildren();
     if(!s.songIds.length)host.append(text('p','setlist-empty-note','No songs added. Tap Edit setlist to find songs.'));
-    s.songIds.forEach((id,i)=>{
-      const song=songById(id);
+    const visible=s.songIds.map((id,i)=>({id,i,song:songById(id)})).filter(({song})=>{const tags=songTags(song);return (!listLanguage||tags.language===listLanguage)&&(!listPace||tags.pace===listPace);});
+    if(!visible.length&&s.songIds.length)host.append(text('p','setlist-empty-note','No songs match these filters. Clear filters to see the full setlist.'));
+    visible.forEach(({id,i,song})=>{
       const row=document.createElement('div');row.className='setlist-song-row';row.dataset.songId=id;
       if(rearranging)row.style.setProperty('--reorder-index',i);
       const left=document.createElement('div');left.className='setlist-song-main';
@@ -126,7 +138,7 @@
     const list=$('setlistSongPicker');list.replaceChildren();
     const needle=search.trim().toLocaleLowerCase();
     const songs=api.getSongs().filter(s=>(filter==='all'||(filter==='lyrics')===(s.kind==='lyrics')) &&
-      (s.title+' '+(s.artist||'')).toLocaleLowerCase().includes(needle))
+      (s.title+' '+(s.artist||'')).toLocaleLowerCase().includes(needle)).filter(s=>{const tags=songTags(s);return (!pickerLanguage||tags.language===pickerLanguage)&&(!pickerPace||tags.pace===pickerPace);})
       .sort((a,b)=>a.title.localeCompare(b.title));
     $('setlistPickerCount').textContent=songs.length+' available';
     if(!songs.length){list.append(text('p','setlist-empty-note','No matching songs. Add songs to the Chords or Lyrics library first.'));return;}
@@ -168,12 +180,14 @@
   }
   function openEditor(id=null){
     const s=id?setlists.find(x=>x.id===id):null;
-    editingId=s?.id||null;draftIds=s?[...s.songIds]:[];search='';filter='all';busy=false;
+    editingId=s?.id||null;draftIds=s?[...s.songIds]:[];search='';filter='all';pickerLanguage='';pickerPace='';busy=false;
     $('setlistEditorTitle').textContent=s?'Edit setlist':'Create setlist';
     $('setlistName').value=s?.name||'';
     $('setlistDescription').value=s?.details||'';
     $('setlistPickerSearch').value='';
     $('setlistPickerFilter').value='all';
+    fillTagSelect($('setlistPickerLanguage'),LANGUAGES,'All languages','');
+    fillTagSelect($('setlistPickerPace'),PACES,'All paces','');
     $('setlistSaveBtn').disabled=false;$('setlistSaveBtn').textContent='Save setlist';
     $('setlistDeleteBtn').classList.toggle('hidden',!s);
     clearFeedback();renderSelected();renderPicker();$('setlistDialog').showModal();
@@ -246,6 +260,10 @@
     $('setlistDeleteBtn').addEventListener('click',removeSetlist);
     $('setlistPickerSearch').addEventListener('input',e=>{search=e.target.value;renderPicker();});
     $('setlistPickerFilter').addEventListener('change',e=>{filter=e.target.value;renderPicker();});
+    $('setlistFilterLanguage').addEventListener('change',e=>{listLanguage=e.target.value;renderWorkspace();});
+    $('setlistFilterPace').addEventListener('change',e=>{listPace=e.target.value;renderWorkspace();});
+    $('setlistPickerLanguage').addEventListener('change',e=>{pickerLanguage=e.target.value;renderPicker();});
+    $('setlistPickerPace').addEventListener('change',e=>{pickerPace=e.target.value;renderPicker();});
   }
   window.ChordStageSetlists={init,load,renderSidebar,renderWorkspace,open,openEditor,all,restore,importData,normalizeSetlist};
 })();
