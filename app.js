@@ -285,8 +285,8 @@
   function registerUpdates(){
     if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(!sessionStorage.getItem('cs-v20-reloaded')){
-        sessionStorage.setItem('cs-v20-reloaded','1');
+      if(!sessionStorage.getItem('cs-v21-reloaded')){
+        sessionStorage.setItem('cs-v21-reloaded','1');
         location.reload();
       }
     });
