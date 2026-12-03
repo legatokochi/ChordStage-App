@@ -7,7 +7,7 @@
   <meta name="description" content="An offline-first chord book for rehearsals and live stages.">
   <link rel="manifest" href="./manifest.webmanifest?v=13">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=15">
+  <link rel="stylesheet" href="./styles.css?v=17">
   <link rel="stylesheet" href="./composer.css?v=13">
   <link rel="stylesheet" href="./lyrics.css?v=13">
   <link rel="stylesheet" href="./setlists.css?v=16">
@@ -74,7 +74,7 @@
           <nav class="tabs" aria-label="Song view"><button class="tab active" data-tab="chart" id="mainChartTab">CHORD SHEET</button><button class="tab" data-tab="play">PLAY ALONG</button><button class="tab" data-tab="timings">CHORD TIMINGS</button><button class="tab" data-tab="analyze">AUDIO ANALYSIS <span class="beta">BETA</span></button></nav>
 
           <section id="chartPanel" class="panel" aria-label="Chord sheet">
-            <div class="chart-toolbar"><div class="toolbar-group" id="transposeGroup"><span class="mini-label">TRANSPOSE</span><button id="transposeDown" class="step-button" aria-label="Transpose down one semitone">−</button><strong id="transposeLabel">Original</strong><button id="transposeUp" class="step-button" aria-label="Transpose up one semitone">＋</button><button id="transposeReset" class="text-link">Reset</button></div><div class="toolbar-group"><span class="mini-label">TEXT SIZE</span><button id="fontDown" class="step-button" aria-label="Decrease font size">A−</button><span id="fontLabel" class="value-pill">22</span><button id="fontUp" class="step-button" aria-label="Increase font size">A＋</button></div></div>
+            <div class="chart-toolbar"><div class="toolbar-group" id="transposeGroup"><span class="mini-label">TRANSPOSE</span><button id="transposeDown" class="step-button" aria-label="Transpose down one semitone">−</button><strong id="transposeLabel">Original</strong><button id="transposeUp" class="step-button" aria-label="Transpose up one semitone">＋</button><button id="transposeReset" class="text-link">Reset</button></div><div class="toolbar-group"><span class="mini-label">TEXT SIZE</span><button id="fontDown" class="step-button" aria-label="Decrease font size">A−</button><span id="fontLabel" class="value-pill">22</span><button id="fontUp" class="step-button" aria-label="Increase font size">A＋</button><span class="toolbar-nav-divider" aria-hidden="true"></span><button id="setlistPrevSong" class="song-nav-button" type="button" aria-label="Previous song in setlist" title="Previous song" disabled>‹ Previous</button><button id="setlistNextSong" class="song-nav-button" type="button" aria-label="Next song in setlist" title="Next song" disabled>Next ›</button></div></div>
             <div class="chart-container" id="chartContainer" tabindex="0"><div id="chartPaper" class="chart-paper"></div></div>
             <div class="scroll-toolbar"><div class="scroll-section"><button id="scrollToggle" class="button button-primary">▶ Auto-scroll</button><label class="switch-label"><input id="bpmMode" type="checkbox"><span>Sync to BPM</span></label></div><div class="scroll-section"><label for="scrollSpeed" class="mini-label" id="scrollSettingLabel">SCROLL SPEED</label><input id="scrollSpeed" type="range" min="5" max="120" step="1" value="30"><span id="scrollSpeedLabel" class="speed-label">30 px/s</span></div></div>
           </section>
@@ -296,6 +296,6 @@
   <script src="./lyrics.js?v=13" defer></script>
   <script src="./setlists.js?v=15" defer></script>
   <script src="./recovery.js?v=13" defer></script>
-  <script src="./app.js?v=16" defer></script>
+  <script src="./app.js?v=17" defer></script>
 </body>
 </html>
