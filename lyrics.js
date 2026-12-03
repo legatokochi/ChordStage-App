@@ -129,6 +129,8 @@
     $('lyricsTitle').value=song?.title||'';
     $('lyricsArtist').value=song?.artist||'';
     $('lyricsBpm').value=Number(song?.bpm)||90;
+    $('lyricsLanguage').value=song?.tags?.language||'';
+    $('lyricsPace').value=song?.tags?.pace||'';
     $('lyricsQuickPaste').value='';
     $('lyricsDeleteBtn').classList.toggle('hidden',!song);
     drawSections();
@@ -151,6 +153,7 @@
     const song={
       id:editing?.id||api.uid(),kind:'lyrics',title:title.slice(0,140),
       artist:$('lyricsArtist').value.trim().slice(0,140),bpm,key:'C',timeSignature:'4/4',
+      tags:{language:$('lyricsLanguage').value,pace:$('lyricsPace').value},
       lyricSections:sections,chart:toText(sections),composition:null,
       cues:[],updatedAt:Date.now()
     };
@@ -188,6 +191,8 @@
     $('lyricsTitle').addEventListener('input',markDirty);
     $('lyricsArtist').addEventListener('input',markDirty);
     $('lyricsBpm').addEventListener('input',markDirty);
+    $('lyricsLanguage').addEventListener('change',markDirty);
+    $('lyricsPace').addEventListener('change',markDirty);
     $('lyricsDialog').addEventListener('cancel',event=>{if(dirty){event.preventDefault();close();}});
   }
   window.ChordStageLyrics={init,open,normalize,toText,render,includePendingPaste};
