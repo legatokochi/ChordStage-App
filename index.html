@@ -8,8 +8,8 @@
   <link rel="manifest" href="./manifest.webmanifest?v=13">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="stylesheet" href="./styles.css?v=17">
-  <link rel="stylesheet" href="./composer.css?v=13">
-  <link rel="stylesheet" href="./lyrics.css?v=13">
+  <link rel="stylesheet" href="./composer.css?v=14">
+  <link rel="stylesheet" href="./lyrics.css?v=14">
   <link rel="stylesheet" href="./setlists.css?v=16">
   <title>ChordStage — Your set. Your sound.</title>
 </head>
@@ -38,6 +38,10 @@
         </div>
         <button id="librarySetlists" type="button" class="setlists-nav-button" aria-pressed="false">☷ <span>Setlists</span> <span class="setlists-nav-chevron">›</span></button>
         <div class="searchbox"><span aria-hidden="true">⌕</span><input type="search" id="searchInput" placeholder="Search songs or artists" aria-label="Search songs or artists"></div>
+        <div class="library-tag-filters" aria-label="Filter songs by tags">
+          <label>Language<select id="filterLanguage" aria-label="Filter by language"><option value="">All languages</option><option>English</option><option>Hindi</option><option>Tamil</option><option>Telugu</option><option>Kannada</option><option>Malayalam</option><option>Other</option></select></label>
+          <label>Song pace<select id="filterPace" aria-label="Filter by song pace"><option value="">All paces</option><option>Slow</option><option>Medium</option><option>Fast</option></select></label>
+        </div>
         <button class="button button-primary full-width" id="newSongBtn" type="button">＋ Add chord song</button>
         <div id="songList" class="song-list" role="list"></div>
         <div class="sidebar-footer">Saved on this device <span aria-hidden="true">●</span> No account needed</div>
@@ -106,7 +110,7 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <dialog id="editorDialog" class="editor-dialog"><form id="editorForm" method="dialog" novalidate><div class="dialog-heading"><div><span class="eyebrow">YOUR MUSIC, YOUR WAY</span><h2 id="editorHeading">Edit song</h2></div><button id="cancelEditorTop" type="button" class="icon-button" aria-label="Close editor">×</button></div><div class="form-grid"><label>Song title<input id="editTitle" type="text" required maxlength="140" placeholder="e.g. Midnight Roads"></label><label>Artist<input id="editArtist" type="text" maxlength="140" placeholder="Artist / Band"></label><label>Original key<select id="editKey"></select></label><label>Tempo (BPM)<input id="editBpm" type="number" min="30" max="300" value="90"></label></div><label class="editor-chart-label">Lyrics & chords<textarea id="editChart" spellcheck="false" rows="13" placeholder="[Am]Sing the first [F]line\n[C]Move to the [G]next chord"></textarea></label><p class="format-hint">Write chord labels in square brackets immediately before the syllable where they should appear. Example: <code>[Am]Hello [F]there [C]friend</code>. Section labels such as <code>Verse 1:</code> work too.</p><div class="dialog-footer"><button id="deleteSongBtn" class="button button-danger" type="button">Delete song</button><div class="dialog-spacer"></div><button id="cancelEditor" class="button button-secondary" type="button">Cancel</button><button id="saveEditor" class="button button-primary" type="submit">Save song</button></div></form></dialog>
+  <dialog id="editorDialog" class="editor-dialog"><form id="editorForm" method="dialog" novalidate><div class="dialog-heading"><div><span class="eyebrow">YOUR MUSIC, YOUR WAY</span><h2 id="editorHeading">Edit song</h2></div><button id="cancelEditorTop" type="button" class="icon-button" aria-label="Close editor">×</button></div><div class="form-grid"><label>Song title<input id="editTitle" type="text" required maxlength="140" placeholder="e.g. Midnight Roads"></label><label>Artist<input id="editArtist" type="text" maxlength="140" placeholder="Artist / Band"></label><label>Original key<select id="editKey"></select></label><label>Tempo (BPM)<input id="editBpm" type="number" min="30" max="300" value="90"></label><label>Language (optional)<select id="editLanguage"><option value="">Not specified</option><option>English</option><option>Hindi</option><option>Tamil</option><option>Telugu</option><option>Kannada</option><option>Malayalam</option><option>Other</option></select></label><label>Song pace (optional)<select id="editPace"><option value="">Not specified</option><option>Slow</option><option>Medium</option><option>Fast</option></select></label></div><label class="editor-chart-label">Lyrics & chords<textarea id="editChart" spellcheck="false" rows="13" placeholder="[Am]Sing the first [F]line\n[C]Move to the [G]next chord"></textarea></label><p class="format-hint">Write chord labels in square brackets immediately before the syllable where they should appear. Example: <code>[Am]Hello [F]there [C]friend</code>. Section labels such as <code>Verse 1:</code> work too.</p><div class="dialog-footer"><button id="deleteSongBtn" class="button button-danger" type="button">Delete song</button><div class="dialog-spacer"></div><button id="cancelEditor" class="button button-secondary" type="button">Cancel</button><button id="saveEditor" class="button button-primary" type="submit">Save song</button></div></form></dialog>
 
   <dialog id="newSongDialog" class="choice-dialog" aria-labelledby="newSongChoiceHeading">
     <div class="choice-inside">
@@ -139,6 +143,8 @@
         <label>Scale<select id="composerScale" aria-label="Scale mode"></select></label>
         <label>Time signature<select id="composerSignature" aria-label="Time signature"></select></label>
         <label>Tempo (BPM)<input id="composerTempo" type="number" min="30" max="300" value="90" required></label>
+        <label>Language (optional)<select id="composerLanguage"><option value="">Not specified</option><option>English</option><option>Hindi</option><option>Tamil</option><option>Telugu</option><option>Kannada</option><option>Malayalam</option><option>Other</option></select></label>
+        <label>Song pace (optional)<select id="composerPace"><option value="">Not specified</option><option>Slow</option><option>Medium</option><option>Fast</option></select></label>
       </div>
 
       <div class="composer-layout composer-layout-stacked">
@@ -230,6 +236,8 @@
         <label>Song title<input id="lyricsTitle" type="text" maxlength="140" placeholder="Enter song title" required></label>
         <label>Artist / band<input id="lyricsArtist" type="text" maxlength="140" placeholder="Optional"></label>
         <label>Tempo (BPM)<input id="lyricsBpm" type="number" min="30" max="300" value="90"></label>
+        <label>Language (optional)<select id="lyricsLanguage"><option value="">Not specified</option><option>English</option><option>Hindi</option><option>Tamil</option><option>Telugu</option><option>Kannada</option><option>Malayalam</option><option>Other</option></select></label>
+        <label>Song pace (optional)<select id="lyricsPace"><option value="">Not specified</option><option>Slow</option><option>Medium</option><option>Fast</option></select></label>
       </div>
       <div class="lyrics-paste-area">
         <div><strong>Paste lyrics</strong><p>Paste any lyrics you have permission to use, then arrange the words in your preferred order.</p></div>
@@ -290,12 +298,12 @@
     </form>
   </dialog>
   <script src="./chord-sound.js?v=13" defer></script>
-  <script src="./composer.js?v=13" defer></script>
+  <script src="./composer.js?v=14" defer></script>
   <script src="./analysis.js?v=13" defer></script>
   <script src="./chart-notation.js?v=13" defer></script>
-  <script src="./lyrics.js?v=13" defer></script>
+  <script src="./lyrics.js?v=14" defer></script>
   <script src="./setlists.js?v=15" defer></script>
   <script src="./recovery.js?v=13" defer></script>
-  <script src="./app.js?v=17" defer></script>
+  <script src="./app.js?v=18" defer></script>
 </body>
 </html>
