@@ -285,7 +285,7 @@
   function registerUpdates(){
     if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(!sessionStorage.getItem('cs-v18-reloaded')){
+      if(!sessionStorage.getItem('cs-v19-reloaded')){
         sessionStorage.setItem('cs-v18-reloaded','1');
         location.reload();
       }
