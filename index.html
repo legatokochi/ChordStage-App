@@ -64,6 +64,7 @@
               <div><h2 id="setlistTitle">Setlist</h2><p id="setlistDetails"></p><span id="setlistSongCount" class="setlist-count"></span></div>
               <div class="setlist-title-actions"><button id="setlistRearrangeBtn" type="button" class="button button-secondary" aria-pressed="false">↕ Rearrange</button><button id="setlistEditBtn" type="button" class="button button-secondary">✎ Edit setlist</button></div>
             </div>
+            <div class="setlist-filter-tools" aria-label="Filter songs in this setlist"><label><span>Language</span><select id="setlistFilterLanguage" aria-label="Filter setlist by language"></select></label><label><span>Song pace</span><select id="setlistFilterPace" aria-label="Filter setlist by pace"></select></label></div>
             <div id="setlistSongs" class="setlist-songs"></div>
             <button id="setlistAddSongsBtn" type="button" class="button button-accent">＋ Add / arrange songs</button>
           </div>
@@ -281,11 +282,9 @@
       <div class="setlist-editor-subheading"><h3>Find and add songs</h3><span id="setlistPickerCount">0 available</span></div>
       <div class="setlist-picker-tools">
         <label class="setlist-search-field"><span class="setlist-visually-hidden">Search songs</span><input id="setlistPickerSearch" type="search" placeholder="Search song or artist..." aria-label="Search songs or artists to add"></label>
-        <select id="setlistPickerFilter" aria-label="Filter songs to add">
-          <option value="all">All songs</option>
-          <option value="chords">Chords</option>
-          <option value="lyrics">Lyrics</option>
-        </select>
+        <select id="setlistPickerFilter" aria-label="Filter song type"><option value="all">All songs</option><option value="chords">Chords</option><option value="lyrics">Lyrics</option></select>
+        <select id="setlistPickerLanguage" aria-label="Filter available songs by language"></select>
+        <select id="setlistPickerPace" aria-label="Filter available songs by pace"></select>
       </div>
       <div id="setlistSongPicker" class="setlist-song-picker"></div>
       <p id="setlistFormMessage" class="setlist-form-message hidden" role="alert"></p>
@@ -302,8 +301,8 @@
   <script src="./analysis.js?v=13" defer></script>
   <script src="./chart-notation.js?v=13" defer></script>
   <script src="./lyrics.js?v=14" defer></script>
-  <script src="./setlists.js?v=15" defer></script>
+  <script src="./setlists.js?v=16" defer></script>
   <script src="./recovery.js?v=13" defer></script>
-  <script src="./app.js?v=18" defer></script>
+  <script src="./app.js?v=19" defer></script>
 </body>
 </html>
