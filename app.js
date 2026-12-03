@@ -93,6 +93,7 @@
   function renderLibrary(){
     const list=$('songList');list.replaceChildren();const q=$('searchInput').value.trim().toLocaleLowerCase();
     if(setlistsActive){
+      $('library-tag-filters')?.classList.add('hidden');
       const m=$('searchInput').value.trim();
       $('librarySetlists').classList.add('active');$('librarySetlists').setAttribute('aria-pressed','true');
       $('libraryChords').classList.remove('active');$('libraryLyrics').classList.remove('active');
@@ -104,6 +105,7 @@
       window.ChordStageSetlists?.renderSidebar(list,m);
       return;
     }
+    $('library-tag-filters')?.classList.remove('hidden');
     $('librarySetlists').classList.remove('active');$('librarySetlists').setAttribute('aria-pressed','false');
     $('libraryHeading').textContent='Song Library';
     const matches=s=>libraryType==='lyrics'?isLyrics(s):!isLyrics(s);
@@ -130,7 +132,7 @@
       if(tagLine.childElementCount)button.append(tagLine);
       button.addEventListener('click',()=>{selectSong(song.id);$('sidebar').classList.remove('open');});list.append(button);
     }
-    if(!filtered.length){const e=document.createElement('p');e.style.cssText='padding:12px;color:#8290a7;font-size:13px';e.textContent=q?'No matching songs':libraryType==='lyrics'?'No lyrics yet. Tap Add lyrics song to begin.':'No chord songs in this library.';list.append(e);}
+    if(!filtered.length){const e=document.createElement('p');e.style.cssText='padding:12px;color:#8290a7;font-size:13px';e.textContent=(q||languageFilter||paceFilter)?'No songs match your search and tag filters.':libraryType==='lyrics'?'No lyrics yet. Tap Add lyrics song to begin.':'No chord songs in this library.';list.append(e);}
   }
   function switchLibrary(type){
     setlistsActive=false;$('searchInput').value='';$('setlistWorkspace').classList.add('hidden');
@@ -283,8 +285,8 @@
   function registerUpdates(){
     if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(!sessionStorage.getItem('cs-v17-reloaded')){
-        sessionStorage.setItem('cs-v17-reloaded','1');
+      if(!sessionStorage.getItem('cs-v18-reloaded')){
+        sessionStorage.setItem('cs-v18-reloaded','1');
         location.reload();
       }
     });
