@@ -107,3 +107,12 @@
 @media(prefers-reduced-motion:reduce){
  .setlist-songs.is-rearranging .setlist-song-row{animation:none;transition:none}
 }
+
+/* Language and pace filters for setlist browsing and song picking */
+.setlist-filter-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.setlist-filter-tools label{display:grid;gap:5px;color:#aebfd4;font-size:11px;font-weight:750}
+.setlist-filter-tools select{width:100%;min-width:0;background:#0b1421;border:1px solid #445772;color:#f0f6ff;border-radius:9px;padding:10px;font:inherit;font-size:13px}
+.setlist-picker-tools{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,135px))}
+.setlist-picker-tools select{min-width:0}
+.setlist-title-actions .button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:680px){.setlist-picker-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.setlist-picker-tools .setlist-search-field{grid-column:1/-1}.setlist-filter-tools{margin-bottom:12px}}
