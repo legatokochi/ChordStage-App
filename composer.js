@@ -145,6 +145,8 @@
     $('composerTitle').value=song?.title||'';
     $('composerArtist').value=song?.artist||'';
     $('composerTempo').value=song?.bpm||90;
+    $('composerLanguage').value=song?.tags?.language||'';
+    $('composerPace').value=song?.tags?.pace||'';
     $('composerRoot').value=work.root;
     $('composerScale').value=work.mode;
     $('composerSignature').value=work.timeSignature;
@@ -339,7 +341,7 @@
     const bpm=Math.round(Number($('composerTempo').value));
     if(!Number.isFinite(bpm)||bpm<30||bpm>300){$('composerTempo').focus();notify('Tempo must be between 30 and 300 BPM');return;}
     const composition=normalize(work);
-    const song={id:editing?.id||api.uid(),title:title.slice(0,140),artist:$('composerArtist').value.trim().slice(0,140),key:composition.root,bpm,timeSignature:composition.timeSignature,composition,chart:buildChart(composition),cues:editing?.cues||[],updatedAt:Date.now()};
+    const song={id:editing?.id||api.uid(),title:title.slice(0,140),artist:$('composerArtist').value.trim().slice(0,140),key:composition.root,bpm,tags:{language:$('composerLanguage').value,pace:$('composerPace').value},timeSignature:composition.timeSignature,composition,chart:buildChart(composition),cues:editing?.cues||[],updatedAt:Date.now()};
     busy=true;$('composerSaveBtn').disabled=true;
     try{await api.saveSong(song);$('composerDialog').close();api.onSaved(song);notify(editing?'Arrangement updated':'Chord arrangement saved to library');}
     catch(error){notify('Could not save: '+error.message);}
