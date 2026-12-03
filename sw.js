@@ -1,5 +1,5 @@
 /* ChordStage offline shell v15. Prefer fresh assets while online; keep offline copies. */
-const CACHE='chordstage-shell-v16';
+const CACHE='chordstage-shell-v17';
 const ASSETS=['./','./index.html','./styles.css','./composer.css','./lyrics.css','./lyrics.js','./setlists.css','./setlists.js','./recovery.js','./recovery.html','./restore.html','./backup-restore.js','./chord-sound.js','./composer.js','./chart-notation.js','./analysis.js','./app.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
